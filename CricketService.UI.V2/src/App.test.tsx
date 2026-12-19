@@ -91,7 +91,7 @@ describe("App", () => {
     await screen.findByRole("table");
     goToAddress("#/records");
     expect(screen.getByRole("heading", { level: 1, name: "Cricket Records" })).toBeVisible();
-    expect(screen.getByText("Records are coming soon.")).toBeVisible();
+    expect(screen.getByRole("heading", { level: 2, name: "Team Summary" })).toBeVisible();
     expect(getSidebarLink("Cricket Records")).toHaveAttribute("aria-current", "page");
     expect(getSidebarLink("One Day International")).not.toHaveAttribute("aria-current");
   });
@@ -133,13 +133,14 @@ describe("App", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
-  it("makes no request when opened on #/records, and none for the Records page itself", () => {
+  it("loads the ODI matches once when opened on #/records, without mounting the ODI page", async () => {
     const fetchMock = stubFetchOk(makeApiOdiMatches(3));
     window.location.hash = "#/records";
     renderWithQueryClient(<App />);
     expect(screen.getByRole("heading", { level: 1, name: "Cricket Records" })).toBeVisible();
     expect(screen.queryByRole("heading", { name: "ODI International Matches" })).not.toBeInTheDocument();
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(await screen.findByRole("heading", { level: 2, name: "Team Summary" })).toBeVisible();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it("requests the matches the first time the ODI tab is opened after starting on #/records", async () => {

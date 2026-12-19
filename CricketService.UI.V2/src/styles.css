@@ -456,6 +456,40 @@ tbody tr:last-child td {
   text-transform: none;
 }
 
+/* ---- Team summary ---- */
+
+.section-title {
+  font-size: 17px;
+}
+
+.section-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 4px 0 12px;
+  font: inherit;
+  font-weight: 650;
+  color: var(--color-text);
+  text-align: left;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.section-toggle:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.team-summary-table th.number {
+  text-align: right;
+}
+
+.team-summary-table tbody tr:hover {
+  background: var(--color-row-hover);
+}
+
 .refresh-row {
   display: flex;
   flex-wrap: wrap;
