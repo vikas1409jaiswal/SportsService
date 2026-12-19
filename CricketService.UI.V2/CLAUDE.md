@@ -13,10 +13,11 @@ API (`CricketService.Api`, `http://localhost:5001`, Swagger at `/swagger`). The 
 - `src/queryClient.ts`: query client rules (24 h fresh, no retry) and the IndexedDB persister; `src/main.tsx` wraps the app in the persisting provider. API data is loaded with `useQuery`, so it is cached and survives reloads; the ODI page has `Refresh`. Tests render with `src/renderWithQueryClient.tsx`.
 - `src/pagination.ts`: paging helpers (no React)
 - `src/scorecardMath.ts`: innings total, wickets and number formatting (no React)
-- `src/components/`: UI pieces: `MatchesTable`, `MatchScorecardDialog` (match detail), `InningsScorecard` (one team's innings)
+- `src/teamSummary.ts`: builds the per-team ODI summary rows (Mat, Won, Lost, Tied, Tie+W, Tie+L, NR, W/L, %W) from the cached ODI matches (no React, no extra request)
+- `src/components/`: UI pieces: `MatchesTable`, `MatchScorecardDialog` (match detail), `InningsScorecard` (one team's innings), `TeamSummaryTable` (collapsible Team Summary)
 - `src/navigation/`: `navigationItems.ts` (the sidebar tabs as data: add a tab here plus its page in `App.tsx`), `useHashRoute.ts` (current `#/...` address)
 - `src/components/AppShell.tsx` (header, `Menu` button, content), `SidebarNav.tsx` (sidebar with the `Cricket Matches` group)
-- `src/OdiMatchesPage.tsx`: the ODI matches page (title, table, scorecard dialog); `src/CricketRecordsPage.tsx`: placeholder
+- `src/OdiMatchesPage.tsx`: the ODI matches page (title, table, scorecard dialog); `src/CricketRecordsPage.tsx`: the Cricket Records page (Team Summary table, from the same cached ODI query)
 - `src/App.tsx`: picks the page by address; a page stays mounted after its first visit (keeps data and paging); `src/main.tsx`
 - `src/styles.css`: all styles; colours are CSS variables at the top
 - `src/**/*.test.ts(x)`: tests next to the code, same name + `.test`
