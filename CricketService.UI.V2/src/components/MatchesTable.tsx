@@ -3,12 +3,14 @@ import type { OdiMatch } from "../api/odiMatchesApi";
 import { getPageCount, getPageItems } from "../pagination";
 
 interface MatchesTableProps {
-  title: string;
   matches: readonly OdiMatch[];
   pageSize?: number;
+  onOpenScorecard: (match: OdiMatch, openerButton: HTMLButtonElement) => void;
 }
 
-export function MatchesTable({ title, matches, pageSize = 12 }: MatchesTableProps) {
+const COLUMN_COUNT = 5;
+
+export function MatchesTable({ matches, pageSize = 12, onOpenScorecard }: MatchesTableProps) {
   const [pageIndex, setPageIndex] = useState(0);
   const totalPages = getPageCount(matches.length, pageSize);
   const visibleMatches = getPageItems(matches, pageIndex, pageSize);
@@ -17,30 +19,42 @@ export function MatchesTable({ title, matches, pageSize = 12 }: MatchesTableProp
 
   return (
     <section className="matches">
-      <h2>{title}</h2>
-      <div className="table-scroll">
-        <table>
+      <p className="match-count">
+        {matches.length} {matches.length === 1 ? "match" : "matches"}
+      </p>
+      <div className="table-scroll table-scroll-tall" role="region" aria-label="Matches" tabIndex={0}>
+        <table className="matches-table">
           <thead>
             <tr>
-              <th>Date</th>
+              <th className="nowrap">Date</th>
               <th>Match</th>
               <th>Venue</th>
               <th>Result</th>
+              <th>Scorecard</th>
             </tr>
           </thead>
           <tbody>
             {visibleMatches.length > 0 ? (
               visibleMatches.map((match) => (
                 <tr key={match.matchUuid}>
-                  <td>{match.matchDate}</td>
+                  <td className="nowrap">{match.matchDate}</td>
                   <td>{match.matchTitle}</td>
                   <td>{match.venue}</td>
                   <td>{match.result}</td>
+                  <td>
+                    <button
+                      type="button"
+                      className="button button-small"
+                      onClick={(event) => onOpenScorecard(match, event.currentTarget)}
+                    >
+                      Scorecard
+                    </button>
+                  </td>
                 </tr>
               ))
             ) : (
               <tr>
-                <td colSpan={4} className="empty">
+                <td colSpan={COLUMN_COUNT} className="empty">
                   No data found.
                 </td>
               </tr>
@@ -49,19 +63,19 @@ export function MatchesTable({ title, matches, pageSize = 12 }: MatchesTableProp
         </table>
       </div>
       <div className="pager">
-        <button type="button" onClick={() => setPageIndex(0)} disabled={isFirstPage}>
+        <button type="button" className="button" onClick={() => setPageIndex(0)} disabled={isFirstPage}>
           First
         </button>
-        <button type="button" onClick={() => setPageIndex(pageIndex - 1)} disabled={isFirstPage}>
+        <button type="button" className="button" onClick={() => setPageIndex(pageIndex - 1)} disabled={isFirstPage}>
           Prev
         </button>
-        <span>
+        <span className="pager-status">
           Page {pageIndex + 1} of {totalPages}
         </span>
-        <button type="button" onClick={() => setPageIndex(pageIndex + 1)} disabled={isLastPage}>
+        <button type="button" className="button" onClick={() => setPageIndex(pageIndex + 1)} disabled={isLastPage}>
           Next
         </button>
-        <button type="button" onClick={() => setPageIndex(totalPages - 1)} disabled={isLastPage}>
+        <button type="button" className="button" onClick={() => setPageIndex(totalPages - 1)} disabled={isLastPage}>
           Last
         </button>
       </div>
