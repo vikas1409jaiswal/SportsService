@@ -85,14 +85,13 @@ describe("OdiMatchesPage", () => {
     expect(screen.getByText("Loading...")).toBeInTheDocument();
   });
 
-  it("shows the app name and an h1 title in the header", async () => {
+  it("shows the h1 title and no app header (the header lives in AppShell)", async () => {
     stubFetchOk(makeApiOdiMatches(3));
     render(<OdiMatchesPage />);
     await screen.findByRole("table");
     expect(screen.getByRole("heading", { level: 1, name: "ODI International Matches" })).toBeInTheDocument();
-    expect(screen.getByText("Cricket Service")).toBeInTheDocument();
-    const header = screen.getByRole("heading", { level: 1 }).parentElement as HTMLElement;
-    expect(within(header).getByText("Cricket Service")).toBeInTheDocument();
+    expect(screen.queryByText("Cricket Service")).not.toBeInTheDocument();
+    expect(screen.queryByRole("banner")).not.toBeInTheDocument();
   });
 
   it("loads from the ODI endpoint on open", async () => {
