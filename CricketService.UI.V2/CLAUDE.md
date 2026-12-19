@@ -13,7 +13,10 @@ API (`CricketService.Api`, `http://localhost:5001`, Swagger at `/swagger`). The 
 - `src/pagination.ts`: paging helpers (no React)
 - `src/scorecardMath.ts`: innings total, wickets and number formatting (no React)
 - `src/components/`: UI pieces: `MatchesTable`, `MatchScorecardDialog` (match detail), `InningsScorecard` (one team's innings)
-- `src/OdiMatchesPage.tsx`: the ODI matches page (header, table, scorecard dialog); `src/App.tsx`, `src/main.tsx`
+- `src/navigation/`: `navigationItems.ts` (the sidebar tabs as data: add a tab here plus its page in `App.tsx`), `useHashRoute.ts` (current `#/...` address)
+- `src/components/AppShell.tsx` (header, `Menu` button, content), `SidebarNav.tsx` (sidebar with the `Cricket Matches` group)
+- `src/OdiMatchesPage.tsx`: the ODI matches page (title, table, scorecard dialog); `src/CricketRecordsPage.tsx`: placeholder
+- `src/App.tsx`: picks the page by address; a page stays mounted after its first visit (keeps data and paging); `src/main.tsx`
 - `src/styles.css`: all styles; colours are CSS variables at the top
 - `src/**/*.test.ts(x)`: tests next to the code, same name + `.test`
 - `.claude/spec/`: one spec per feature

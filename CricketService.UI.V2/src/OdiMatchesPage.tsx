@@ -37,18 +37,15 @@ export function OdiMatchesPage() {
   }
 
   return (
-    <div className="page">
-      <header className="app-header">
-        <span className="app-name">Cricket Service</span>
-        <h1>ODI International Matches</h1>
-      </header>
-      <main className="card">
+    <>
+      <h1 className="page-title">ODI International Matches</h1>
+      <section className="card">
         {loadState.status === "loading" && <p className="message">Loading...</p>}
         {loadState.status === "error" && <p className="message">Error loading matches.</p>}
         {loadState.status === "loaded" && (
           <MatchesTable matches={loadState.matches} onOpenScorecard={handleOpenScorecard} />
         )}
-      </main>
+      </section>
       {scorecardTarget && (
         <MatchScorecardDialog
           match={scorecardTarget.match}
@@ -56,6 +53,6 @@ export function OdiMatchesPage() {
           onClose={handleCloseScorecard}
         />
       )}
-    </div>
+    </>
   );
 }

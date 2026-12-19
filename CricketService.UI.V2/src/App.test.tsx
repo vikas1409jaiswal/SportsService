@@ -1,0 +1,160 @@
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { App } from "./App";
+
+function makeApiOdiMatches(matchCount: number) {
+  return Array.from({ length: matchCount }, (_, index) => {
+    const makeTeam = (name: string) => ({
+      team: { name, href: "/teams/x" },
+      extras: "1",
+      battingScoreCard: [
+        {
+          playerName: { name: "Batter", href: "/players/x" },
+          outStatus: "not out",
+          runsScored: 1,
+          ballsFaced: 1,
+          minutes: 1,
+          fours: 0,
+          sixes: 0,
+          strikeRate: 100,
+        },
+      ],
+      bowlingScoreCard: [],
+      fallOfWickets: [],
+      didNotBat: [],
+    });
+    return {
+      matchUuid: `uuid-${index}`,
+      matchDate: `Date ${index}`,
+      matchTitle: `Team ${index} vs Other ${index}`,
+      venue: `Venue ${index}`,
+      result: `Result ${index}`,
+      series: "Series",
+      matchNumber: `ODI no. ${index + 1}`,
+      matchType: "day",
+      season: "1970/71",
+      tossDecision: "Toss",
+      playerOfTheMatch: { playerName: "Player", href: "/players/p" },
+      umpires: ["Umpire"],
+      team1: makeTeam(`Team ${index}`),
+      team2: makeTeam(`Other ${index}`),
+    };
+  });
+}
+
+function stubFetchOk(body: unknown) {
+  const fetchMock = vi.fn().mockImplementation(() => Promise.resolve(new Response(JSON.stringify(body), { status: 200 })));
+  vi.stubGlobal("fetch", fetchMock);
+  return fetchMock;
+}
+
+function goToAddress(address: string) {
+  act(() => {
+    window.location.hash = address;
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
+  });
+}
+
+const getSidebarLink = (name: string) => screen.getByRole("link", { name });
+
+beforeEach(() => {
+  window.location.hash = "";
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe("App", () => {
+  it("shows the ODI page with the header and sets #/matches/odi when there is no hash", async () => {
+    stubFetchOk(makeApiOdiMatches(3));
+    render(<App />);
+    expect(screen.getByRole("banner")).toHaveTextContent("Cricket Service");
+    expect(await screen.findByRole("heading", { level: 1, name: "ODI International Matches" })).toBeInTheDocument();
+    await screen.findByRole("table");
+    expect(window.location.hash).toBe("#/matches/odi");
+    expect(getSidebarLink("One Day International")).toHaveAttribute("aria-current", "page");
+  });
+
+  it("replaces an unknown hash with #/matches/odi and shows the ODI page", async () => {
+    stubFetchOk(makeApiOdiMatches(3));
+    window.location.hash = "#/does-not-exist";
+    render(<App />);
+    await screen.findByRole("table");
+    expect(window.location.hash).toBe("#/matches/odi");
+    expect(screen.getByRole("heading", { level: 1, name: "ODI International Matches" })).toBeVisible();
+  });
+
+  it("shows the Records page when a link is clicked and the hash changes", async () => {
+    stubFetchOk(makeApiOdiMatches(3));
+    render(<App />);
+    await screen.findByRole("table");
+    goToAddress("#/records");
+    expect(screen.getByRole("heading", { level: 1, name: "Cricket Records" })).toBeVisible();
+    expect(screen.getByText("Records are coming soon.")).toBeVisible();
+    expect(getSidebarLink("Cricket Records")).toHaveAttribute("aria-current", "page");
+    expect(getSidebarLink("One Day International")).not.toHaveAttribute("aria-current");
+  });
+
+  it("requests the ODI matches once across a tab round trip and keeps the list page", async () => {
+    const fetchMock = stubFetchOk(makeApiOdiMatches(40));
+    render(<App />);
+    await screen.findByRole("table");
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(screen.getByText("Page 3 of 4")).toBeInTheDocument();
+
+    goToAddress("#/records");
+    expect(screen.getByRole("heading", { level: 1, name: "ODI International Matches", hidden: true })).not.toBeVisible();
+    goToAddress("#/matches/odi");
+
+    expect(screen.getByRole("heading", { level: 1, name: "ODI International Matches" })).toBeVisible();
+    expect(screen.getByText("Page 3 of 4")).toBeVisible();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps loading while away and shows the result on return", async () => {
+    let resolveResponse: (response: Response) => void = () => {};
+    const fetchMock = vi.fn(() => new Promise<Response>((resolve) => (resolveResponse = resolve)));
+    vi.stubGlobal("fetch", fetchMock);
+    render(<App />);
+    expect(screen.getByText("Loading...")).toBeInTheDocument();
+
+    goToAddress("#/records");
+    await act(async () => {
+      resolveResponse(new Response(JSON.stringify(makeApiOdiMatches(3)), { status: 200 }));
+    });
+    goToAddress("#/matches/odi");
+
+    expect(await screen.findByRole("table")).toBeVisible();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("makes no request when opened on #/records, and none for the Records page itself", () => {
+    const fetchMock = stubFetchOk(makeApiOdiMatches(3));
+    window.location.hash = "#/records";
+    render(<App />);
+    expect(screen.getByRole("heading", { level: 1, name: "Cricket Records" })).toBeVisible();
+    expect(screen.queryByRole("heading", { name: "ODI International Matches" })).not.toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("requests the matches the first time the ODI tab is opened after starting on #/records", async () => {
+    const fetchMock = stubFetchOk(makeApiOdiMatches(3));
+    window.location.hash = "#/records";
+    render(<App />);
+    goToAddress("#/matches/odi");
+    await screen.findByRole("table");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("follows the browser back and forward hash changes", async () => {
+    stubFetchOk(makeApiOdiMatches(3));
+    render(<App />);
+    await screen.findByRole("table");
+    goToAddress("#/records");
+    expect(screen.getByRole("heading", { level: 1, name: "Cricket Records" })).toBeVisible();
+    goToAddress("#/matches/odi");
+    expect(screen.getByRole("heading", { level: 1, name: "ODI International Matches" })).toBeVisible();
+    expect(screen.getByRole("heading", { level: 1, name: "Cricket Records", hidden: true })).not.toBeVisible();
+  });
+});
