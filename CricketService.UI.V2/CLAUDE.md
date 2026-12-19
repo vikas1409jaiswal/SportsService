@@ -3,13 +3,14 @@
 A new cricket web app, written from scratch with spec-driven development. It replaces `CricketService.UI.V1`,
 which is kept only for reference: do not copy code from it.
 
-Stack: TypeScript (strict), React 19, Vite, Vitest with Testing Library, plain CSS. It reads data from the existing
+Stack: TypeScript (strict), React 19, Vite, TanStack Query (with IndexedDB persistence), Vitest with Testing Library, plain CSS. It reads data from the existing
 API (`CricketService.Api`, `http://localhost:5001`, Swagger at `/swagger`). The API only allows requests from
 `http://localhost:44440`, so the dev server uses that port (the same as V1: run only one of them).
 
 ## Layout
 - `src/apiConfig.ts`: the API address
 - `src/api/`: one file per API area, e.g. `odiMatchesApi.ts` (calls and response checks)
+- `src/queryClient.ts`: query client rules (24 h fresh, no retry) and the IndexedDB persister; `src/main.tsx` wraps the app in the persisting provider. API data is loaded with `useQuery`, so it is cached and survives reloads; the ODI page has `Refresh`. Tests render with `src/renderWithQueryClient.tsx`.
 - `src/pagination.ts`: paging helpers (no React)
 - `src/scorecardMath.ts`: innings total, wickets and number formatting (no React)
 - `src/components/`: UI pieces: `MatchesTable`, `MatchScorecardDialog` (match detail), `InningsScorecard` (one team's innings)

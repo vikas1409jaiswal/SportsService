@@ -215,3 +215,10 @@ export function readMatchScorecard(match: OdiMatch): OdiMatchScorecard | null {
     innings: [firstInnings, secondInnings],
   };
 }
+
+export const ODI_MATCHES_QUERY_KEY = ["odiMatches", API_BASE_URL, ODI_FORMAT_ID] as const;
+
+export const odiMatchesQueryOptions = {
+  queryKey: ODI_MATCHES_QUERY_KEY,
+  queryFn: ({ signal }: { signal: AbortSignal }) => fetchOdiMatches(signal),
+};
