@@ -200,6 +200,11 @@ public class CricketPlayerRepository : ICricketPlayerRepository
                        BattingInningsStats = t20iBattingStats,
                        BattingOverallStats = CalculateBattingOverallStats(t20iBattingStats, t20iMatchesCount),
                    },
+                   PlayerTestStats = new PlayerFormatStats()
+                   {
+                       BattingInningsStats = Enumerable.Empty<BattingInningsStat>(),
+                       BattingOverallStats = new BattingStatistics(0, 0, 0, 0, 0, "0", 0, 0, 0, 0, 0, string.Empty, string.Empty, string.Empty),
+                   },
                });
         }
         catch (Exception ex)

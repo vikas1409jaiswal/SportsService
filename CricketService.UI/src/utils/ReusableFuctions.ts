@@ -45,3 +45,9 @@ export const getNameFromHref = (
 
   return (lang === "hindi" ? hindiName : engName?.toUpperCase()) as string;
 };
+
+// Returns Hindi label if config.language is hindi, else English
+export const getLabelWithCulture = (label: string, type: string = "cricket-words") => {
+  const labelWithCulture = (engToHinJson as any)[type] || {};
+  return config.language === 'hindi' ? (labelWithCulture[label] || "not found") : label;
+};

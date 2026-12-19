@@ -1,0 +1,163 @@
+.players-exit-container {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 600px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+.exit-background {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+}
+
+.floating-cricket-elements {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.cricket-ball-icon {
+  position: absolute;
+  font-size: 2rem;
+  filter: blur(1px);
+}
+
+.exit-content {
+  position: relative;
+  z-index: 2;
+  text-align: center;
+  color: white;
+  padding: 40px;
+  max-width: 800px;
+}
+
+.exit-header {
+  margin-bottom: 40px;
+}
+
+.exit-title {
+  font-size: 4rem;
+  font-weight: 800;
+  margin: 0 0 20px 0;
+  text-shadow: 3px 3px 6px rgba(0, 0, 0, 0.3);
+  background: linear-gradient(45deg, #fff, #ffd700);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.exit-subtitle {
+  font-size: 1.5rem;
+  font-weight: 500;
+  margin: 0;
+  text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+}
+
+.exit-message {
+  margin-bottom: 40px;
+}
+
+.support-message {
+  font-size: 1.8rem;
+  margin-bottom: 30px;
+  font-weight: 600;
+  text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.4);
+}
+
+.support-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 15px;
+  font-size: 1.3rem;
+  background: rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(10px);
+  padding: 20px 40px;
+  border-radius: 50px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+  margin: 0 auto;
+  max-width: fit-content;
+}
+
+.action-emoji {
+  font-size: 2rem;
+  animation: bounce 1.5s ease-in-out infinite;
+}
+
+.action-text {
+  font-weight: 600;
+  text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.3);
+}
+
+.separator {
+  opacity: 0.5;
+  font-size: 1.5rem;
+}
+
+.cricket-quote {
+  font-size: 1.1rem;
+  font-style: italic;
+  opacity: 0.9;
+  padding: 20px;
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 15px;
+  backdrop-filter: blur(5px);
+  border-left: 4px solid #ffd700;
+  text-align: left;
+  
+  p {
+    margin: 0;
+    line-height: 1.6;
+  }
+}
+
+@keyframes bounce {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+/* Responsive design */
+@media (max-width: 768px) {
+  .exit-title {
+    font-size: 2.5rem;
+  }
+  
+  .exit-subtitle {
+    font-size: 1.2rem;
+  }
+  
+  .support-message {
+    font-size: 1.3rem;
+  }
+  
+  .support-actions {
+    font-size: 1rem;
+    padding: 15px 25px;
+    flex-wrap: wrap;
+  }
+  
+  .action-emoji {
+    font-size: 1.5rem;
+  }
+  
+  .cricket-quote {
+    font-size: 0.95rem;
+  }
+}

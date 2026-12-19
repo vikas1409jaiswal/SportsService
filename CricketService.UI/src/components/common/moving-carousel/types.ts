@@ -21,4 +21,5 @@ export interface MovingCarouselProps {
   autoAdvanceInterval?: number; // milliseconds
   animationConfig?: AnimationConfig;
   showNavigation?: boolean; // Controls visibility of navigation controls, indicators, and counter (default: false)
+  onIndexChange?: (index: number) => void; // Callback when current index changes
 }

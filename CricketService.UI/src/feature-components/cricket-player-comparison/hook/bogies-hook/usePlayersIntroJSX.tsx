@@ -1,9 +1,50 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { motion } from "framer-motion";
 import "./PlayersIntroJSX.scss";
+import { speakText, SpeechLanguage } from "../../../../components/common/SpeakText";
+import { config } from '../../../../configs';
+import { getNameFromHref } from "../../../../utils/ReusableFuctions";
 
 // 3D animated intro for player1 vs player2
-const usePlayersIntroJSX = (player1Name: string, player2Name: string): JSX.Element => {
+const usePlayersIntroJSX = (player1Name: string, player2Name: string, currentIndex: number, player1Href: string, player2Href: string): JSX.Element => {
+  const lastPlayedIndexRef = React.useRef<number>(-1);
+
+ useEffect(() => {
+    // Only play speech when currentIndex is 1 (intro slide position)
+    // And only if we haven't played for this specific navigation to index 1
+    if (currentIndex !== 1 || lastPlayedIndexRef.current === currentIndex || !player1Name || !player2Name) return;
+    
+    // Speak the intro after a short delay to sync with animation
+    const timer = setTimeout(() => {
+      let speechText = '';
+      let lang = SpeechLanguage.EnglishIndian;
+      if (config.language === 'hindi') {
+        speechText = `इस YouTube वीडियो में आपका स्वागत है जहाँ हम ${player1Name} और ${player2Name} के टेस्ट क्रिकेट आँकड़ों की तुलना karenge। यह चैंपियनों की जंग है—आइए देखें कौन शीर्ष पर आता है!`;
+      } else {
+        speechText = `Welcome to this YouTube video where we compare the stats of ${player1Name} and ${player2Name} in test cricket. It's the battle of the champions—let's see who comes out on top!`;
+      }
+      window.speechSynthesis.cancel();
+      speakText(speechText, lang);
+      lastPlayedIndexRef.current = currentIndex;
+    }, 800);
+
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [player1Name, player2Name, currentIndex]);
+  
+  // Reset when user navigates away from index 1
+  useEffect(() => {
+    if (currentIndex !== 1) {
+      lastPlayedIndexRef.current = -1;
+    }
+  }, [currentIndex]);
+
+  // Cancel speech on every index change (not just unmount)
+  useEffect(() => {
+    window.speechSynthesis.cancel();
+  }, [currentIndex]);
+
   return (
     <motion.div 
       className="players-intro-3d-container"
@@ -54,7 +95,7 @@ const usePlayersIntroJSX = (player1Name: string, player2Name: string): JSX.Eleme
             }}
             transition={{ duration: 3, repeat: Infinity }}
           >
-            FACE-OFF
+            {config.language === 'hindi' ? 'आमना-सामना' : 'FACE-OFF'}
           </motion.h1>
           <motion.div 
             className="subtitle"
@@ -62,7 +103,7 @@ const usePlayersIntroJSX = (player1Name: string, player2Name: string): JSX.Eleme
             animate={{ opacity: 1 }}
             transition={{ delay: 1, duration: 0.8 }}
           >
-            Battle of the Champions
+            {config.language === 'hindi' ? 'चैंपियनों की जंग' : 'Battle of the Champions'}
           </motion.div>
         </motion.div>
 
@@ -100,7 +141,9 @@ const usePlayersIntroJSX = (player1Name: string, player2Name: string): JSX.Eleme
                 repeatType: "reverse"
               }}
             >
-              {player1Name}
+                {config.language === "hindi"
+                          ? getNameFromHref(player1Href, "hindi")
+                          : player1Name?.toUpperCase()}
             </motion.span>
             <motion.div 
               className="player-glow left"
@@ -187,7 +230,9 @@ const usePlayersIntroJSX = (player1Name: string, player2Name: string): JSX.Eleme
                 delay: 0.5
               }}
             >
-              {player2Name}
+              {config.language === "hindi"
+                          ? getNameFromHref(player2Href, "hindi")
+                          : player2Name?.toUpperCase()}
             </motion.span>
             <motion.div 
               className="player-glow right"

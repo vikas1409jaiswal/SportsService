@@ -8,6 +8,7 @@ import "./PlayerImageContainer.scss";
 
 interface PlayerImageContainerProps {
   playerHref: string;
+  imageUrl?: string;
   selectedRowIndex: number;
   hideRotatingCircle?: boolean;
   hideCountryRotatingCylinder?: boolean;
@@ -20,6 +21,7 @@ interface PlayerImageContainerProps {
 
 export const PlayerImageContainer: React.FC<PlayerImageContainerProps> = ({
   playerHref,
+  imageUrl,
   customHeight,
   selectedRowIndex,
   hideRotatingCircle,
@@ -65,6 +67,7 @@ export const PlayerImageContainer: React.FC<PlayerImageContainerProps> = ({
         <PlayerImage
           alt={playerHref}
           href={playerHref}
+          imageUrl={imageUrl}
           playerInfos={[]}
           teamName={teamName}
           imgStyle={{

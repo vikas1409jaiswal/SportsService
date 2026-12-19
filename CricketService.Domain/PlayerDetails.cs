@@ -88,6 +88,8 @@ namespace CricketService.Domain
         public PlayerFormatStats PlayerODIStats { get; set; }
 
         public PlayerFormatStats PlayerT20IStats { get; set; }
+
+        public PlayerFormatStats PlayerTestStats { get; set; }
     }
 
     public class PlayerFormatStats 

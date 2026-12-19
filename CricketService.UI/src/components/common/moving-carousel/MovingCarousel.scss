@@ -13,9 +13,10 @@
   margin-top: 20px;
   padding: 20px;
   position: relative;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  //background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   border-radius: 16px;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+  //border: 2px solid white;
 
   .carousel-hint {
     position: absolute;
@@ -52,23 +53,18 @@
     align-items: center;
     justify-content: center;
     width: 100%;
-    max-width: 700px;
-    min-width: 340px;
-    min-height: 320px;
     position: relative;
     overflow: visible;
     margin: 20px 0;
 
     .carousel-item {
       width: 100%;
-      min-width: 340px;
-      max-width: 700px;
       display: flex;
       align-items: center;
       justify-content: center;
       margin: auto;
       min-height: 320px;
-      transition: none;
+      //border: 2px solid black;
       
       // Reset bogie container styles for carousel
       .bogie-container {
@@ -77,8 +73,6 @@
         border-radius: 12px;
         padding: 20px;
         width: 100%;
-        max-width: 700px;
-        min-width: 340px;
         transition: all 0.3s ease;
       }
     }
@@ -175,64 +169,6 @@
       font-size: 14px;
       font-weight: 600;
       letter-spacing: 1px;
-    }
-  }
-}
-
-// Responsive design
-@media (max-width: 768px) {
-  .moving-carousel-container {
-    min-height: 400px;
-    padding: 15px;
-
-    .carousel-hint {
-      position: static;
-      margin-bottom: 15px;
-      width: fit-content;
-
-      .hint-text {
-        font-size: 12px;
-
-        kbd {
-          padding: 2px 5px;
-          font-size: 11px;
-        }
-      }
-    }
-
-    .carousel-display {
-      min-height: 250px;
-
-      .carousel-item .bogie-container {
-        padding: 15px;
-      }
-    }
-
-    .carousel-controls {
-      gap: 15px;
-
-      .carousel-btn {
-        width: 40px;
-        height: 40px;
-
-        svg {
-          width: 20px;
-          height: 20px;
-        }
-      }
-
-      .carousel-indicators {
-        gap: 8px;
-
-        .indicator-dot {
-          width: 10px;
-          height: 10px;
-
-          &.active {
-            width: 24px;
-          }
-        }
-      }
     }
   }
 }

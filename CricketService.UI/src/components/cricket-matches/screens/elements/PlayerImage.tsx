@@ -5,6 +5,7 @@ import { motion, useAnimation } from "framer-motion";
 interface PlayerImageProps {
   alt: string;
   href: string;
+  imageUrl?: string;
   playerInfos: PlayerShortInfo[];
   className?: string;
   height?: number;
@@ -16,6 +17,7 @@ interface PlayerImageProps {
 export const PlayerImage: React.FC<PlayerImageProps> = ({
   alt,
   href,
+  imageUrl,
   className,
   width,
   height,
@@ -30,11 +32,12 @@ export const PlayerImage: React.FC<PlayerImageProps> = ({
       className={`${href} ${className || ""}`}
       alt={alt}
       src={
-        teamName !== "Thailandx"
+        imageUrl ||
+        (teamName !== "Thailandx"
           ? `http://localhost:3013/images/${teamName
               ?.toLowerCase()
               ?.replaceAll(" ", "-")}/${href?.split("/")[2]}.png`
-          : "https://www.atlantaopentennis.com/-/media/alias/player-gladiator/M0NP"
+          : "https://www.atlantaopentennis.com/-/media/alias/player-gladiator/M0NP")
       }
       height={height || 500}
       width={width || 400}

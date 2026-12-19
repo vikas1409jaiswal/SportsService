@@ -8,6 +8,7 @@ import {
 import { PlayerH2HSelection } from "./PlayerH2HSelection";
 import $ from "jquery";
 import usePlayersIntroJSX from "./hook/bogies-hook/usePlayersIntroJSX";
+import usePlayersExitJSX from "./hook/bogies-hook/usePlayersExitJSX";
 import useProfileInfoJSX from "./hook/bogies-hook/useProfileInfoJSX";
 import useBattingStatsJSX from "./hook/bogies-hook/useBattingStatsJSX";
 import { BattingStatsHeader } from "./hook/bogies-hook/useBattingStatsJSX";
@@ -25,8 +26,10 @@ export const CricketPlayerComparison: React.FC<CricketPlayerComparisonProps> = (
   const [selectedPlayer1Uuid, setSelectedPlayer1Uuid] = useState<string>("044051e2-7246-448f-826d-ea0e0b07e67c");
   const [selectedPlayer2Uuid, setSelectedPlayer2Uuid] = useState<string>("a012ab17-063b-4cb0-8e12-14a11d38bd4d");
   const [showComparison, setShowComparison] = useState(false);
-  const [selectedFormat, setSelectedFormat] = useState<CricketFormat>('T20I');
+  const [selectedFormat, setSelectedFormat] = useState<CricketFormat>('Test');
   const [isFormatDropdownOpen, setIsFormatDropdownOpen] = useState(false);
+  const [currentCarouselIndex, setCurrentCarouselIndex] = useState(0);
+  const [showYouTubeInteraction, setShowYouTubeInteraction] = useState(false);
   const { isMenuOpened } = useMenuToggle();
 
   const { data: player1Data, isLoading: isLoadingP1 } =
@@ -90,7 +93,7 @@ export const CricketPlayerComparison: React.FC<CricketPlayerComparisonProps> = (
     }
   }, [selectedFormat]);
 
-  const introJSX = usePlayersIntroJSX(player1Data?.fullName || "", player2Data?.fullName || "");
+  const introJSX = usePlayersIntroJSX(player1Data?.fullName || "", player2Data?.fullName || "", currentCarouselIndex, player1Data?.playerHref || "", player2Data?.playerHref || "");
   const profileInfoBogies = useProfileInfoJSX(
     player1Data as CricketPlayerResponse,
     player2Data as CricketPlayerResponse
@@ -100,6 +103,9 @@ export const CricketPlayerComparison: React.FC<CricketPlayerComparisonProps> = (
   const player1BattingStats = React.useMemo(() => getBattingStats(player1Data), [player1Data, getBattingStats]);
   const player2BattingStats = React.useMemo(() => getBattingStats(player2Data), [player2Data, getBattingStats]);
   
+  console.log('Player 1 Batting Stats:', player1BattingStats);
+  console.log('Player 2 Batting Stats:', player2BattingStats);
+
   const battingStatsBogies = useBattingStatsJSX(
     player1Data?.fullName || "",
     player2Data?.fullName || "",
@@ -115,6 +121,17 @@ export const CricketPlayerComparison: React.FC<CricketPlayerComparisonProps> = (
   // );
 
   const bogies = [<div>Let's Start</div>, introJSX, ...profileInfoBogies,...battingStatsBogies ];
+  
+  // Exit JSX with YouTube interaction - now using hook
+  const exitJSX = usePlayersExitJSX({
+    currentIndex: currentCarouselIndex,
+    totalSlides: bogies.length + 1, // +1 because we're adding exitJSX itself
+    showYouTubeInteraction,
+    setShowYouTubeInteraction,
+  });
+  
+  // Add exitJSX to the end
+  const allBogies = [...bogies, exitJSX];
 
   const renderFormatSelector = () => {
     if (!isMenuOpened) return null;
@@ -191,7 +208,8 @@ export const CricketPlayerComparison: React.FC<CricketPlayerComparisonProps> = (
             <div className="comparison-container">
               <MovingCarousel
                 key={`carousel-${selectedFormat}`}
-                bogies={bogies}
+                bogies={allBogies}
+                onIndexChange={setCurrentCarouselIndex}
                 autoAdvance={false}
                 animationConfig={{
                   enterY: 0,

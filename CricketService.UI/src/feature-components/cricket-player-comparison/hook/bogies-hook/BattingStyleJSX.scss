@@ -1,0 +1,137 @@
+.batting-style-container-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  padding: 20px;
+}
+
+.batting-arrow-indicator {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  position: relative;
+}
+
+.batting-style-image {
+  display: block;
+  object-fit: contain;
+  transition: transform 0.3s ease;
+}
+
+.batting-arrow {
+  color: #1976d2;
+  transition: transform 0.3s ease;
+}
+
+.player1-indicator .batting-arrow {
+  color: #1976d2;
+}
+
+.player2-indicator .batting-arrow {
+  color: #f44336;
+}
+
+.batting-style-image.right-hand {
+  animation: slideRight 1.5s ease-in-out infinite;
+}
+
+.batting-style-image.left-hand {
+  animation: slideLeft 1.5s ease-in-out infinite;
+}
+
+.batting-arrow.right-arrow {
+  animation: slideRight 1.5s ease-in-out infinite;
+}
+
+.batting-arrow.left-arrow {
+  animation: slideLeft 1.5s ease-in-out infinite;
+}
+
+.batting-comparer-section {
+  width: 100%;
+  position: relative;
+}
+
+.arrow-tail-wrapper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  position: relative;
+
+  .arrow-tail-image {
+    position: absolute;
+    width: 200px;
+    height: 250px;
+    object-fit: contain;
+    opacity: 0.8;
+    transition: opacity 0.3s ease, transform 0.3s ease;
+
+    &.left-tail {
+      z-index: 9999;
+      margin-top: -460px;
+      margin-left: 500px;
+      animation: pulseLeft 2s ease-in-out infinite;
+    }
+
+    &.right-tail {
+      z-index: 9999;
+      margin-top: 280px;
+      margin-right: 500px;
+      animation: pulseRight 2s ease-in-out infinite;
+    }
+  }
+}
+
+@keyframes pulseLeft {
+
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+
+  50% {
+    transform: scale(1.05);
+    opacity: 1;
+  }
+}
+
+@keyframes pulseRight {
+
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+
+  50% {
+    transform: scale(1.05);
+    opacity: 1;
+  }
+}
+
+@keyframes slideRight {
+
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+
+  50% {
+    transform: translateX(10px);
+  }
+}
+
+@keyframes slideLeft {
+
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+
+  50% {
+    transform: translateX(-10px);
+  }
+}

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { MovingCarouselProps } from "./types";
 
@@ -9,17 +9,31 @@ export const MovingCarousel: React.FC<MovingCarouselProps> = ({
   autoAdvance = false,
   autoAdvanceInterval = 3000,
   showNavigation = false,
+  onIndexChange,
 }) => {
   const [currentIndex, setCurrentIndex] = useState(0);
 
-  const goToNext = React.useCallback(() => {
+  // Notify parent when index changes
+  useEffect(() => {
+    if (onIndexChange) {
+      onIndexChange(currentIndex);
+    }
+  }, [currentIndex, onIndexChange]);
+
+  const goToNext = useCallback(() => {
     if (bogies.length === 0) return;
-    setCurrentIndex((prev) => (prev + 1) % bogies.length);
+    setCurrentIndex((prev) => {
+      if (prev >= bogies.length - 1) return prev;
+      return prev + 1;
+    });
   }, [bogies.length]);
 
-  const goToPrevious = React.useCallback(() => {
+  const goToPrevious = useCallback(() => {
     if (bogies.length === 0) return;
-    setCurrentIndex((prev) => (prev - 1 + bogies.length) % bogies.length);
+    setCurrentIndex((prev) => {
+      if (prev <= 0) return prev;
+      return prev - 1;
+    });
   }, [bogies.length]);
 
   // Handle keyboard navigation
@@ -99,7 +113,7 @@ export const MovingCarousel: React.FC<MovingCarouselProps> = ({
             animate="center"
             exit="exit"
             transition={{
-              duration: 0.3,
+              duration: 0,
               ease: "easeInOut",
             }}
             className="carousel-item"
