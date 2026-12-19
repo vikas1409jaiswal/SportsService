@@ -1,14 +1,14 @@
 import { useEffect, useState } from "react";
-import { fetchOdiMatches, type Match } from "./api/matches";
+import { fetchOdiMatches, type OdiMatch } from "./api/odiMatchesApi";
 import { MatchesTable } from "./components/MatchesTable";
 
-type State =
+type MatchesLoadState =
   | { status: "loading" }
   | { status: "error" }
-  | { status: "loaded"; matches: Match[] };
+  | { status: "loaded"; matches: OdiMatch[] };
 
-export function MatchesPage() {
-  const [state, setState] = useState<State>({ status: "loading" });
+export function OdiMatchesPage() {
+  const [state, setState] = useState<MatchesLoadState>({ status: "loading" });
 
   useEffect(() => {
     const controller = new AbortController();

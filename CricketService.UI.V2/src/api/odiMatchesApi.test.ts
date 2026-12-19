@@ -1,6 +1,6 @@
-import { fetchOdiMatches } from "./matches";
+import { fetchOdiMatches } from "./odiMatchesApi";
 
-const first = {
+const firstApiMatch = {
   matchUuid: "090df16a-e4b0-4e1d-a6d4-7ff16db560e1",
   matchDate: "Jan 05 1971",
   matchTitle: "England vs Australia",
@@ -9,12 +9,12 @@ const first = {
   team1: { name: "England" },
 };
 
-function mockFetch(body: unknown, status = 200) {
-  const fn = vi.fn().mockResolvedValue(
+function mockFetchResponse(body: unknown, status = 200) {
+  const fetchMock = vi.fn().mockResolvedValue(
     new Response(JSON.stringify(body), { status }),
   );
-  vi.stubGlobal("fetch", fn);
-  return fn;
+  vi.stubGlobal("fetch", fetchMock);
+  return fetchMock;
 }
 
 afterEach(() => {
@@ -23,18 +23,18 @@ afterEach(() => {
 
 describe("fetchOdiMatches", () => {
   it("requests the ODI internationalMatches endpoint", async () => {
-    const fn = mockFetch([first]);
+    const fetchMock = mockFetchResponse([firstApiMatch]);
     await fetchOdiMatches();
-    expect(String(fn.mock.calls[0]?.[0])).toBe(
+    expect(String(fetchMock.mock.calls[0]?.[0])).toBe(
       "http://localhost:5001/CricketMatch/internationalMatches?format=2",
     );
   });
 
   it("returns the matches in API order", async () => {
-    const second = { ...first, matchUuid: "2", matchTitle: "A vs B" };
-    mockFetch([first, second]);
+    const secondApiMatch = { ...firstApiMatch, matchUuid: "2", matchTitle: "A vs B" };
+    mockFetchResponse([firstApiMatch, secondApiMatch]);
     const result = await fetchOdiMatches();
-    expect(result.map((m) => m.matchUuid)).toEqual([first.matchUuid, "2"]);
+    expect(result.map((m) => m.matchUuid)).toEqual([firstApiMatch.matchUuid, "2"]);
     expect(result[0]).toMatchObject({
       matchDate: "Jan 05 1971",
       matchTitle: "England vs Australia",
@@ -43,17 +43,17 @@ describe("fetchOdiMatches", () => {
   });
 
   it("returns an empty array for an empty array", async () => {
-    mockFetch([]);
+    mockFetchResponse([]);
     await expect(fetchOdiMatches()).resolves.toEqual([]);
   });
 
   it("returns an empty array for a non-array body", async () => {
-    mockFetch({ message: "hi" });
+    mockFetchResponse({ message: "hi" });
     await expect(fetchOdiMatches()).resolves.toEqual([]);
   });
 
   it("rejects on a non-200 status", async () => {
-    mockFetch([first], 500);
+    mockFetchResponse([firstApiMatch], 500);
     await expect(fetchOdiMatches()).rejects.toThrow();
   });
 
@@ -63,11 +63,11 @@ describe("fetchOdiMatches", () => {
   });
 
   it("rejects when an item is missing a field or has a non-string field", async () => {
-    const { venue: _venue, ...noVenue } = first;
-    mockFetch([first, noVenue]);
+    const { venue: _venue, ...noVenue } = firstApiMatch;
+    mockFetchResponse([firstApiMatch, noVenue]);
     await expect(fetchOdiMatches()).rejects.toThrow();
 
-    mockFetch([{ ...first, matchDate: 19710105 }]);
+    mockFetchResponse([{ ...firstApiMatch, matchDate: 19710105 }]);
     await expect(fetchOdiMatches()).rejects.toThrow();
   });
 });
