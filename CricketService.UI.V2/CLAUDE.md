@@ -11,8 +11,10 @@ API (`CricketService.Api`, `http://localhost:5001`, Swagger at `/swagger`). The 
 - `src/apiConfig.ts`: the API address
 - `src/api/`: one file per API area, e.g. `odiMatchesApi.ts` (calls and response checks)
 - `src/pagination.ts`: paging helpers (no React)
-- `src/components/`: reusable UI pieces, e.g. `MatchesTable.tsx`
-- `src/OdiMatchesPage.tsx`: the ODI matches page; `src/App.tsx`, `src/main.tsx`
+- `src/scorecardMath.ts`: innings total, wickets and number formatting (no React)
+- `src/components/`: UI pieces: `MatchesTable`, `MatchScorecardDialog` (match detail), `InningsScorecard` (one team's innings)
+- `src/OdiMatchesPage.tsx`: the ODI matches page (header, table, scorecard dialog); `src/App.tsx`, `src/main.tsx`
+- `src/styles.css`: all styles; colours are CSS variables at the top
 - `src/**/*.test.ts(x)`: tests next to the code, same name + `.test`
 - `.claude/spec/`: one spec per feature
 - `.claude/plans/`: one plan per spec
