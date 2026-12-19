@@ -1,0 +1,13 @@
+node_modules/
+dist/
+build/
+coverage/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Claude Code local files
+.claude/settings.local.json
+.claude/worktrees/
