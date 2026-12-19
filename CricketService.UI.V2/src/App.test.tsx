@@ -1,5 +1,6 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, screen } from "@testing-library/react";
 import { App } from "./App";
+import { renderWithQueryClient } from "./renderWithQueryClient";
 
 function makeApiOdiMatches(matchCount: number) {
   return Array.from({ length: matchCount }, (_, index) => {
@@ -67,7 +68,7 @@ afterEach(() => {
 describe("App", () => {
   it("shows the ODI page with the header and sets #/matches/odi when there is no hash", async () => {
     stubFetchOk(makeApiOdiMatches(3));
-    render(<App />);
+    renderWithQueryClient(<App />);
     expect(screen.getByRole("banner")).toHaveTextContent("Cricket Service");
     expect(await screen.findByRole("heading", { level: 1, name: "ODI International Matches" })).toBeInTheDocument();
     await screen.findByRole("table");
@@ -78,7 +79,7 @@ describe("App", () => {
   it("replaces an unknown hash with #/matches/odi and shows the ODI page", async () => {
     stubFetchOk(makeApiOdiMatches(3));
     window.location.hash = "#/does-not-exist";
-    render(<App />);
+    renderWithQueryClient(<App />);
     await screen.findByRole("table");
     expect(window.location.hash).toBe("#/matches/odi");
     expect(screen.getByRole("heading", { level: 1, name: "ODI International Matches" })).toBeVisible();
@@ -86,7 +87,7 @@ describe("App", () => {
 
   it("shows the Records page when a link is clicked and the hash changes", async () => {
     stubFetchOk(makeApiOdiMatches(3));
-    render(<App />);
+    renderWithQueryClient(<App />);
     await screen.findByRole("table");
     goToAddress("#/records");
     expect(screen.getByRole("heading", { level: 1, name: "Cricket Records" })).toBeVisible();
@@ -97,7 +98,7 @@ describe("App", () => {
 
   it("requests the ODI matches once across a tab round trip and keeps the list page", async () => {
     const fetchMock = stubFetchOk(makeApiOdiMatches(40));
-    render(<App />);
+    renderWithQueryClient(<App />);
     await screen.findByRole("table");
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
@@ -109,6 +110,9 @@ describe("App", () => {
 
     expect(screen.getByRole("heading", { level: 1, name: "ODI International Matches" })).toBeVisible();
     expect(screen.getByText("Page 3 of 4")).toBeVisible();
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    });
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
@@ -116,7 +120,7 @@ describe("App", () => {
     let resolveResponse: (response: Response) => void = () => {};
     const fetchMock = vi.fn(() => new Promise<Response>((resolve) => (resolveResponse = resolve)));
     vi.stubGlobal("fetch", fetchMock);
-    render(<App />);
+    renderWithQueryClient(<App />);
     expect(screen.getByText("Loading...")).toBeInTheDocument();
 
     goToAddress("#/records");
@@ -132,7 +136,7 @@ describe("App", () => {
   it("makes no request when opened on #/records, and none for the Records page itself", () => {
     const fetchMock = stubFetchOk(makeApiOdiMatches(3));
     window.location.hash = "#/records";
-    render(<App />);
+    renderWithQueryClient(<App />);
     expect(screen.getByRole("heading", { level: 1, name: "Cricket Records" })).toBeVisible();
     expect(screen.queryByRole("heading", { name: "ODI International Matches" })).not.toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
@@ -141,7 +145,7 @@ describe("App", () => {
   it("requests the matches the first time the ODI tab is opened after starting on #/records", async () => {
     const fetchMock = stubFetchOk(makeApiOdiMatches(3));
     window.location.hash = "#/records";
-    render(<App />);
+    renderWithQueryClient(<App />);
     goToAddress("#/matches/odi");
     await screen.findByRole("table");
     expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -149,7 +153,7 @@ describe("App", () => {
 
   it("follows the browser back and forward hash changes", async () => {
     stubFetchOk(makeApiOdiMatches(3));
-    render(<App />);
+    renderWithQueryClient(<App />);
     await screen.findByRole("table");
     goToAddress("#/records");
     expect(screen.getByRole("heading", { level: 1, name: "Cricket Records" })).toBeVisible();

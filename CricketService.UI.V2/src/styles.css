@@ -455,3 +455,11 @@ tbody tr:last-child td {
   letter-spacing: 0;
   text-transform: none;
 }
+
+.refresh-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
