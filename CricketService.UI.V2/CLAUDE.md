@@ -8,11 +8,12 @@ API (`CricketService.Api`, `http://localhost:5001`, Swagger at `/swagger`). The 
 `http://localhost:44440`, so the dev server uses that port (the same as V1: run only one of them).
 
 ## Layout
-- `src/config.ts`: the API address
-- `src/api/`: calls to the API, with checks on the response
-- `src/paging.ts`: paging helpers (no React)
-- `src/components/`: UI pieces, `src/MatchesPage.tsx`: the ODI matches page, `src/App.tsx`, `src/main.tsx`
-- `src/**/*.test.ts(x)`: tests next to the code
+- `src/apiConfig.ts`: the API address
+- `src/api/`: one file per API area, e.g. `odiMatchesApi.ts` (calls and response checks)
+- `src/pagination.ts`: paging helpers (no React)
+- `src/components/`: reusable UI pieces, e.g. `MatchesTable.tsx`
+- `src/OdiMatchesPage.tsx`: the ODI matches page; `src/App.tsx`, `src/main.tsx`
+- `src/**/*.test.ts(x)`: tests next to the code, same name + `.test`
 - `.claude/spec/`: one spec per feature
 - `.claude/plans/`: one plan per spec
 - `.claude/commands/`, `.claude/agents/`: the workflow below
@@ -22,6 +23,24 @@ Run from `CricketService.UI.V2/`:
 - `npm install`
 - `npm run dev`: app on http://localhost:44440 (needs the API on port 5001)
 - `npm run typecheck`, `npm test`, `npm run build`
+
+## Naming
+Names say what the thing is and where it belongs. The feature or data it works on is part of the name.
+- **Files:** components, pages and their tests are `PascalCase.tsx` named after what they show
+  (`OdiMatchesPage.tsx`, `MatchesTable.tsx`). Everything else is `camelCase.ts` and ends with its role:
+  `...Api.ts` (calls to the API), `...Config.ts`, `...Types.ts`, hooks as `useThing.ts`. A pure helper is named
+  after its subject (`pagination.ts`). Tests sit next to the file: `name.test.ts(x)`.
+- **Functions and methods:** start with a verb that says what they do: `fetchOdiMatches`, `getPageCount`,
+  `isMatch`. Event handlers are `handleThing`; props that take a function are `onThing`.
+- **Variables:** nouns that say what they hold: `visibleMatches`, `totalPages`, `pageIndex` (zero-based; a
+  one-based number is `pageNumber`). Booleans start with `is`, `has`, `can` or `should` (`isFirstPage`).
+  Arrays are plural.
+- **Types and components:** `PascalCase`, no `I` prefix. Props are `<Component>Props`. Use the data's own name
+  (`OdiMatch`), not a generic one (`Item`, `Data`).
+- **Constants:** `UPPER_SNAKE_CASE` only for fixed values (`API_BASE_URL`, `ODI_FORMAT_ID`).
+- **Avoid:** `data`, `info`, `item`, `res`, `fn`, `temp`, `utils`, `helpers`, `common`, and one-letter names
+  (except a loop index or `_`). In tests the name says what is faked: `fetchMock`, `makeOdiMatches`.
+- Visible text that tests check (headings, column names, messages) is never changed by a rename.
 
 ## Rules
 - One feature = one spec = one branch. Spec and plan are reviewed before code.

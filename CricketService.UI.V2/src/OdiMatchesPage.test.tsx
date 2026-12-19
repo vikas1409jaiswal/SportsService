@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
-import { MatchesPage } from "./MatchesPage";
+import { OdiMatchesPage } from "./OdiMatchesPage";
 
-function makeApiMatches(n: number) {
+function makeApiOdiMatches(n: number) {
   return Array.from({ length: n }, (_, i) => ({
     matchUuid: `uuid-${i}`,
     matchDate: i === 0 ? "Jan 05 1971" : `Date ${i}`,
@@ -13,36 +13,36 @@ function makeApiMatches(n: number) {
   }));
 }
 
-function stubOk(body: unknown) {
-  const fn = vi.fn().mockResolvedValue(new Response(JSON.stringify(body), { status: 200 }));
-  vi.stubGlobal("fetch", fn);
-  return fn;
+function stubFetchOk(body: unknown) {
+  const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify(body), { status: 200 }));
+  vi.stubGlobal("fetch", fetchMock);
+  return fetchMock;
 }
 
 afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("MatchesPage", () => {
+describe("OdiMatchesPage", () => {
   it("shows Loading... before the data arrives", () => {
     vi.stubGlobal("fetch", vi.fn(() => new Promise(() => {})));
-    render(<MatchesPage />);
+    render(<OdiMatchesPage />);
     expect(screen.getByText("Loading...")).toBeInTheDocument();
   });
 
   it("loads from the ODI endpoint on open", async () => {
-    const fn = stubOk(makeApiMatches(1));
-    render(<MatchesPage />);
+    const fetchMock = stubFetchOk(makeApiOdiMatches(1));
+    render(<OdiMatchesPage />);
     await screen.findByText("ODI International Matches");
-    expect(fn).toHaveBeenCalledTimes(1);
-    expect(String(fn.mock.calls[0]?.[0])).toBe(
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(String(fetchMock.mock.calls[0]?.[0])).toBe(
       "http://localhost:5001/CricketMatch/internationalMatches?format=2",
     );
   });
 
   it("shows heading, columns, first row, 12 rows and Page 1 of 84 for 1000 matches", async () => {
-    stubOk(makeApiMatches(1000));
-    render(<MatchesPage />);
+    stubFetchOk(makeApiOdiMatches(1000));
+    render(<OdiMatchesPage />);
     expect(
       await screen.findByRole("heading", { name: "ODI International Matches" }),
     ).toBeInTheDocument();
@@ -63,7 +63,7 @@ describe("MatchesPage", () => {
 
   it("shows Error loading matches. when fetch rejects", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
-    render(<MatchesPage />);
+    render(<OdiMatchesPage />);
     expect(await screen.findByText("Error loading matches.")).toBeInTheDocument();
     expect(screen.queryByText("Loading...")).not.toBeInTheDocument();
   });
@@ -73,25 +73,25 @@ describe("MatchesPage", () => {
       "fetch",
       vi.fn().mockResolvedValue(new Response("boom", { status: 500 })),
     );
-    render(<MatchesPage />);
+    render(<OdiMatchesPage />);
     expect(await screen.findByText("Error loading matches.")).toBeInTheDocument();
   });
 
   it("shows No data found. for an empty array", async () => {
-    stubOk([]);
-    render(<MatchesPage />);
+    stubFetchOk([]);
+    render(<OdiMatchesPage />);
     expect(await screen.findByText("No data found.")).toBeInTheDocument();
   });
 
   it("shows No data found. for a non-array response", async () => {
-    stubOk({ unexpected: true });
-    render(<MatchesPage />);
+    stubFetchOk({ unexpected: true });
+    render(<OdiMatchesPage />);
     expect(await screen.findByText("No data found.")).toBeInTheDocument();
   });
 
   it("shows Error loading matches. when an item is malformed", async () => {
-    stubOk([{ matchUuid: "1", matchDate: "Jan 05 1971" }]);
-    render(<MatchesPage />);
+    stubFetchOk([{ matchUuid: "1", matchDate: "Jan 05 1971" }]);
+    render(<OdiMatchesPage />);
     expect(await screen.findByText("Error loading matches.")).toBeInTheDocument();
   });
 });

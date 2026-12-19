@@ -1,9 +1,9 @@
-import { MatchesPage } from "./MatchesPage";
+import { OdiMatchesPage } from "./OdiMatchesPage";
 
 export function App() {
   return (
     <main>
-      <MatchesPage />
+      <OdiMatchesPage />
     </main>
   );
 }

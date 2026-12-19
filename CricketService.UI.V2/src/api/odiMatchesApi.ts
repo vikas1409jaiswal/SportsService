@@ -1,6 +1,6 @@
-import { API_BASE_URL } from "../config";
+import { API_BASE_URL } from "../apiConfig";
 
-export interface Match {
+export interface OdiMatch {
   matchUuid: string;
   matchDate: string;
   matchTitle: string;
@@ -8,9 +8,9 @@ export interface Match {
   result: string;
 }
 
-const ODI_FORMAT = 2;
+const ODI_FORMAT_ID = 2;
 
-function isMatch(value: unknown): value is Match {
+function isMatch(value: unknown): value is OdiMatch {
   if (typeof value !== "object" || value === null) return false;
   const item = value as Record<string, unknown>;
   return (
@@ -23,9 +23,9 @@ function isMatch(value: unknown): value is Match {
 }
 
 /** Loads all ODI matches. A non-array body gives []; a malformed item throws. */
-export async function fetchOdiMatches(signal?: AbortSignal): Promise<Match[]> {
+export async function fetchOdiMatches(signal?: AbortSignal): Promise<OdiMatch[]> {
   const response = await fetch(
-    `${API_BASE_URL}/CricketMatch/internationalMatches?format=${ODI_FORMAT}`,
+    `${API_BASE_URL}/CricketMatch/internationalMatches?format=${ODI_FORMAT_ID}`,
     { signal },
   );
   if (!response.ok) throw new Error(`Request failed with status ${response.status}`);

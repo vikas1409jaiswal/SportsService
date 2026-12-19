@@ -1,19 +1,19 @@
 import { useState } from "react";
-import type { Match } from "../api/matches";
-import { pageCount, pageSlice } from "../paging";
+import type { OdiMatch } from "../api/odiMatchesApi";
+import { getPageCount, getPageItems } from "../pagination";
 
 interface MatchesTableProps {
   title: string;
-  matches: readonly Match[];
+  matches: readonly OdiMatch[];
   pageSize?: number;
 }
 
 export function MatchesTable({ title, matches, pageSize = 12 }: MatchesTableProps) {
-  const [page, setPage] = useState(0);
-  const pages = pageCount(matches.length, pageSize);
-  const rows = pageSlice(matches, page, pageSize);
-  const onFirst = page === 0;
-  const onLast = page >= pages - 1;
+  const [pageIndex, setPageIndex] = useState(0);
+  const totalPages = getPageCount(matches.length, pageSize);
+  const visibleMatches = getPageItems(matches, pageIndex, pageSize);
+  const isFirstPage = pageIndex === 0;
+  const isLastPage = pageIndex >= totalPages - 1;
 
   return (
     <section className="matches">
@@ -29,8 +29,8 @@ export function MatchesTable({ title, matches, pageSize = 12 }: MatchesTableProp
             </tr>
           </thead>
           <tbody>
-            {rows.length > 0 ? (
-              rows.map((match) => (
+            {visibleMatches.length > 0 ? (
+              visibleMatches.map((match) => (
                 <tr key={match.matchUuid}>
                   <td>{match.matchDate}</td>
                   <td>{match.matchTitle}</td>
@@ -49,19 +49,19 @@ export function MatchesTable({ title, matches, pageSize = 12 }: MatchesTableProp
         </table>
       </div>
       <div className="pager">
-        <button type="button" onClick={() => setPage(0)} disabled={onFirst}>
+        <button type="button" onClick={() => setPageIndex(0)} disabled={isFirstPage}>
           First
         </button>
-        <button type="button" onClick={() => setPage(page - 1)} disabled={onFirst}>
+        <button type="button" onClick={() => setPageIndex(pageIndex - 1)} disabled={isFirstPage}>
           Prev
         </button>
         <span>
-          Page {page + 1} of {pages}
+          Page {pageIndex + 1} of {totalPages}
         </span>
-        <button type="button" onClick={() => setPage(page + 1)} disabled={onLast}>
+        <button type="button" onClick={() => setPageIndex(pageIndex + 1)} disabled={isLastPage}>
           Next
         </button>
-        <button type="button" onClick={() => setPage(pages - 1)} disabled={onLast}>
+        <button type="button" onClick={() => setPageIndex(totalPages - 1)} disabled={isLastPage}>
           Last
         </button>
       </div>
