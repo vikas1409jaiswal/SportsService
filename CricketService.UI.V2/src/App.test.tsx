@@ -92,7 +92,7 @@ describe("App", () => {
     goToAddress("#/records");
     expect(screen.getByRole("heading", { level: 1, name: "Cricket Records" })).toBeVisible();
     expect(screen.getByRole("heading", { level: 2, name: "Team Summary" })).toBeVisible();
-    expect(getSidebarLink("Cricket Records")).toHaveAttribute("aria-current", "page");
+    expect(getSidebarLink("One Day International Records")).toHaveAttribute("aria-current", "page");
     expect(getSidebarLink("One Day International")).not.toHaveAttribute("aria-current");
   });
 

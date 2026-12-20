@@ -24,7 +24,13 @@ export const NAVIGATION_ENTRIES: NavigationEntry[] = [
       links: [{ label: "One Day International", address: ODI_MATCHES_ADDRESS }],
     },
   },
-  { kind: "link", link: { label: "Cricket Records", address: CRICKET_RECORDS_ADDRESS } },
+  {
+    kind: "group",
+    group: {
+      label: "Cricket Records",
+      links: [{ label: "One Day International Records", address: CRICKET_RECORDS_ADDRESS }],
+    },
+  },
 ];
 
 export function getAllNavigationLinks(): NavigationLink[] {

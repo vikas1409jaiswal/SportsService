@@ -8,7 +8,7 @@ import {
 } from "./navigationItems";
 
 describe("navigationItems", () => {
-  it("lists the Cricket Matches group first, then the Cricket Records link", () => {
+  it("lists the Cricket Matches group first, then the Cricket Records group", () => {
     expect(NAVIGATION_ENTRIES).toHaveLength(2);
     const [groupEntry, linkEntry] = NAVIGATION_ENTRIES;
     expect(groupEntry).toEqual({

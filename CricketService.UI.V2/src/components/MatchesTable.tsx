@@ -8,7 +8,7 @@ interface MatchesTableProps {
   onOpenScorecard: (match: OdiMatch, openerButton: HTMLButtonElement) => void;
 }
 
-const COLUMN_COUNT = 5;
+const COLUMN_COUNT = 6;
 
 export function MatchesTable({ matches, pageSize = 12, onOpenScorecard }: MatchesTableProps) {
   const [pageIndex, setPageIndex] = useState(0);
@@ -26,6 +26,7 @@ export function MatchesTable({ matches, pageSize = 12, onOpenScorecard }: Matche
         <table className="matches-table">
           <thead>
             <tr>
+              <th className="nowrap">ODI No.</th>
               <th className="nowrap">Date</th>
               <th>Match</th>
               <th>Venue</th>
@@ -37,6 +38,7 @@ export function MatchesTable({ matches, pageSize = 12, onOpenScorecard }: Matche
             {visibleMatches.length > 0 ? (
               visibleMatches.map((match) => (
                 <tr key={match.matchUuid}>
+                  <td className="nowrap">{match.matchNumber}</td>
                   <td className="nowrap">{match.matchDate}</td>
                   <td>{match.matchTitle}</td>
                   <td>{match.venue}</td>

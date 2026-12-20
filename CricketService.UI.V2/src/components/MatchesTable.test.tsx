@@ -21,10 +21,10 @@ function renderTable(matches: OdiMatch[], onOpenScorecard = vi.fn()) {
 }
 
 describe("MatchesTable", () => {
-  it("shows five column headers, the last being Scorecard", () => {
+  it("shows six column headers, the last being Scorecard", () => {
     renderTable(makeOdiMatches(3));
     const headers = screen.getAllByRole("columnheader").map((h) => h.textContent);
-    expect(headers).toEqual(["Date", "Match", "Venue", "Result", "Scorecard"]);
+    expect(headers).toEqual(["ODI No.", "Date", "Match", "Venue", "Result", "Scorecard"]);
   });
 
   it("does not render a heading inside the table component", () => {
@@ -46,7 +46,7 @@ describe("MatchesTable", () => {
 
   it("keeps the order of the matches given", () => {
     renderTable(makeOdiMatches(30));
-    const dates = screen.getAllByRole("row").slice(1).map((r) => r.querySelector("td")?.textContent);
+    const dates = screen.getAllByRole("row").slice(1).map((r) => r.querySelectorAll("td")[1]?.textContent);
     expect(dates).toEqual(["Jan 05 1971", ...Array.from({ length: 11 }, (_, i) => `Date ${i + 1}`)]);
   });
 
