@@ -1,6 +1,7 @@
 import { API_BASE_URL } from "../apiConfig";
+import type { CricketFormatSettings } from "../cricketFormats";
 
-export interface OdiMatch {
+export interface InternationalMatch {
   matchUuid: string;
   /** Text like `ODI no. 1`; empty when the API sent none. */
   matchNumber?: string;
@@ -34,7 +35,7 @@ export interface BowlingRow {
   economy: number | null;
 }
 
-export interface OdiInningsScorecard {
+export interface InternationalInningsScorecard {
   teamName: string;
   batting: BattingRow[];
   bowling: BowlingRow[];
@@ -43,17 +44,15 @@ export interface OdiInningsScorecard {
   didNotBat: string[];
 }
 
-export interface OdiMatchScorecard {
+export interface InternationalMatchScorecard {
   matchNumber: string;
   series: string;
   season: string;
   tossDecision: string;
   playerOfTheMatchName: string;
   umpires: string[];
-  innings: OdiInningsScorecard[];
+  innings: InternationalInningsScorecard[];
 }
-
-const ODI_FORMAT_ID = 2;
 
 type UnknownRecord = Record<string, unknown>;
 
@@ -61,7 +60,7 @@ function isRecord(value: unknown): value is UnknownRecord {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function isMatchListItem(value: unknown): value is UnknownRecord & Omit<OdiMatch, "rawMatch" | "matchNumber"> {
+function isMatchListItem(value: unknown): value is UnknownRecord & Omit<InternationalMatch, "rawMatch" | "matchNumber"> {
   return (
     isRecord(value) &&
     typeof value.matchUuid === "string" &&
@@ -72,10 +71,13 @@ function isMatchListItem(value: unknown): value is UnknownRecord & Omit<OdiMatch
   );
 }
 
-/** Loads all ODI matches. A non-array body gives []; a malformed item throws. */
-export async function fetchOdiMatches(signal?: AbortSignal): Promise<OdiMatch[]> {
+/** Loads all matches of a format. A non-array body gives []; a malformed item throws. */
+export async function fetchInternationalMatches(
+  format: CricketFormatSettings,
+  signal?: AbortSignal,
+): Promise<InternationalMatch[]> {
   const response = await fetch(
-    `${API_BASE_URL}/CricketMatch/internationalMatches?format=${ODI_FORMAT_ID}`,
+    `${API_BASE_URL}/CricketMatch/internationalMatches?format=${format.apiId}`,
     { signal },
   );
   if (!response.ok) throw new Error(`Request failed with status ${response.status}`);
@@ -182,7 +184,7 @@ function readPlayerNames(value: unknown): string[] {
   );
 }
 
-function readInnings(value: unknown): OdiInningsScorecard | null {
+function readInnings(value: unknown): InternationalInningsScorecard | null {
   if (!isRecord(value) || !isRecord(value.team)) return null;
   const teamName = readText(value.team, "name");
   const batting = readRows(value.battingScoreCard, readBattingRow);
@@ -199,7 +201,7 @@ function readInnings(value: unknown): OdiInningsScorecard | null {
 }
 
 /** Reads the scorecard of one match. Returns null when the scorecard data is malformed. */
-export function readMatchScorecard(match: OdiMatch): OdiMatchScorecard | null {
+export function readMatchScorecard(match: InternationalMatch): InternationalMatchScorecard | null {
   const raw = match.rawMatch;
   if (!isRecord(raw)) return null;
 
@@ -219,9 +221,10 @@ export function readMatchScorecard(match: OdiMatch): OdiMatchScorecard | null {
   };
 }
 
-export const ODI_MATCHES_QUERY_KEY = ["odiMatches", API_BASE_URL, ODI_FORMAT_ID] as const;
-
-export const odiMatchesQueryOptions = {
-  queryKey: ODI_MATCHES_QUERY_KEY,
-  queryFn: ({ signal }: { signal: AbortSignal }) => fetchOdiMatches(signal),
-};
+/** The cached list of one format; each format has its own key, so each is cached on its own. */
+export function getMatchesQueryOptions(format: CricketFormatSettings) {
+  return {
+    queryKey: ["internationalMatches", API_BASE_URL, format.apiId] as const,
+    queryFn: ({ signal }: { signal: AbortSignal }) => fetchInternationalMatches(format, signal),
+  };
+}

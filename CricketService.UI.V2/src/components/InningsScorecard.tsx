@@ -1,8 +1,8 @@
-import type { OdiInningsScorecard } from "../api/odiMatchesApi";
+import type { InternationalInningsScorecard } from "../api/internationalMatchesApi";
 import { formatCount, formatDecimal, getInningsTotalRuns, getInningsWickets } from "../scorecardMath";
 
 interface InningsScorecardProps {
-  innings: OdiInningsScorecard;
+  innings: InternationalInningsScorecard;
 }
 
 export function InningsScorecard({ innings }: InningsScorecardProps) {

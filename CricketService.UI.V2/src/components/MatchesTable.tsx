@@ -1,14 +1,16 @@
 import { useState } from "react";
-import type { OdiMatch } from "../api/odiMatchesApi";
+import type { InternationalMatch } from "../api/internationalMatchesApi";
 import { downloadMatchPdf } from "../matchPdf";
 import { getPageCount, getPageItems } from "../pagination";
 
 interface MatchesTableProps {
-  matches: readonly OdiMatch[];
+  matches: readonly InternationalMatch[];
   pageSize?: number;
-  onOpenScorecard: (match: OdiMatch, openerButton: HTMLButtonElement) => void;
+  /** Heading of the match number column, e.g. `ODI No.`. */
+  numberColumnLabel: string;
+  onOpenScorecard: (match: InternationalMatch, openerButton: HTMLButtonElement) => void;
   /** Downloads the PDF of one match. Replaceable in tests. */
-  onDownloadPdf?: (match: OdiMatch) => Promise<void>;
+  onDownloadPdf?: (match: InternationalMatch) => Promise<void>;
 }
 
 const COLUMN_COUNT = 7;
@@ -16,6 +18,7 @@ const COLUMN_COUNT = 7;
 export function MatchesTable({
   matches,
   pageSize = 12,
+  numberColumnLabel,
   onOpenScorecard,
   onDownloadPdf = downloadMatchPdf,
 }: MatchesTableProps) {
@@ -26,7 +29,7 @@ export function MatchesTable({
   const isFirstPage = pageIndex === 0;
   const isLastPage = pageIndex >= totalPages - 1;
 
-  async function handleDownloadPdf(match: OdiMatch) {
+  async function handleDownloadPdf(match: InternationalMatch) {
     try {
       await onDownloadPdf(match);
       setHasPdfError(false);
@@ -49,7 +52,7 @@ export function MatchesTable({
         <table className="matches-table">
           <thead>
             <tr>
-              <th className="nowrap">ODI No.</th>
+              <th className="nowrap">{numberColumnLabel}</th>
               <th className="nowrap">Date</th>
               <th>Match</th>
               <th>Venue</th>

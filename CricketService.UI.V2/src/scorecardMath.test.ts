@@ -1,4 +1,4 @@
-import type { BattingRow, BowlingRow, OdiInningsScorecard } from "./api/odiMatchesApi";
+import type { BattingRow, BowlingRow, InternationalInningsScorecard } from "./api/internationalMatchesApi";
 import { formatCount, formatDecimal, getInningsOvers, getInningsTotalRuns, getInningsWickets } from "./scorecardMath";
 
 function makeBowlingRow(overs: number | null): BowlingRow {
@@ -18,7 +18,7 @@ function makeBattingRow(runs: number, dismissal: string): BattingRow {
   };
 }
 
-function makeInnings(overrides: Partial<OdiInningsScorecard>): OdiInningsScorecard {
+function makeInnings(overrides: Partial<InternationalInningsScorecard>): InternationalInningsScorecard {
   return {
     teamName: "England",
     batting: [],
@@ -96,7 +96,7 @@ describe("missing numbers", () => {
   });
 
   it("counts a missing batter's runs as 0 in the innings total", () => {
-    const innings: OdiInningsScorecard = {
+    const innings: InternationalInningsScorecard = {
       teamName: "England",
       batting: [
         { batterName: "A", dismissal: "not out", runs: null, balls: null, minutes: null, fours: null, sixes: null, strikeRate: null },

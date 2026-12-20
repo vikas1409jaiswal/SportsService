@@ -1,14 +1,16 @@
 import { useRef, type ReactNode } from "react";
 import { AppShell } from "./components/AppShell";
-import { CricketRecordsPage } from "./CricketRecordsPage";
-import { CRICKET_RECORDS_ADDRESS, ODI_MATCHES_ADDRESS } from "./navigation/navigationItems";
+import { CRICKET_FORMATS } from "./cricketFormats";
+import { InternationalMatchesPage } from "./InternationalMatchesPage";
+import { InternationalRecordsPage } from "./InternationalRecordsPage";
 import { useHashRoute } from "./navigation/useHashRoute";
-import { OdiMatchesPage } from "./OdiMatchesPage";
 
-const PAGES_BY_ADDRESS: Record<string, () => ReactNode> = {
-  [ODI_MATCHES_ADDRESS]: () => <OdiMatchesPage />,
-  [CRICKET_RECORDS_ADDRESS]: () => <CricketRecordsPage />,
-};
+const PAGES_BY_ADDRESS: Record<string, () => ReactNode> = Object.fromEntries(
+  CRICKET_FORMATS.flatMap((format) => [
+    [format.matchesAddress, () => <InternationalMatchesPage format={format} />],
+    [format.recordsAddress, () => <InternationalRecordsPage format={format} />],
+  ]),
+);
 
 export function App() {
   const currentAddress = useHashRoute();

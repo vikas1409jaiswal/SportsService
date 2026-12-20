@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import type { OdiMatch } from "../api/odiMatchesApi";
+import type { InternationalMatch } from "../api/internationalMatchesApi";
 import { MatchScorecardDialog } from "./MatchScorecardDialog";
 
 function makeApiBattingRow(playerName: string, outStatus: string, runsScored: number | string) {
@@ -69,7 +69,7 @@ function makeApiMatchOne(overrides: Record<string, unknown> = {}) {
   };
 }
 
-function makeOdiMatch(rawMatch: Record<string, unknown>): OdiMatch {
+function makeInternationalMatch(rawMatch: Record<string, unknown>): InternationalMatch {
   return {
     matchUuid: String(rawMatch.matchUuid),
     matchDate: String(rawMatch.matchDate),
@@ -82,7 +82,7 @@ function makeOdiMatch(rawMatch: Record<string, unknown>): OdiMatch {
 
 function renderDialog(rawMatch: Record<string, unknown> = makeApiMatchOne(), openerButton: HTMLButtonElement | null = null) {
   const onClose = vi.fn();
-  render(<MatchScorecardDialog match={makeOdiMatch(rawMatch)} openerButton={openerButton} onClose={onClose} />);
+  render(<MatchScorecardDialog match={makeInternationalMatch(rawMatch)} openerButton={openerButton} onClose={onClose} />);
   return { onClose, dialog: screen.getByRole("dialog") };
 }
 
@@ -299,7 +299,7 @@ describe("MatchScorecardDialog", () => {
     const openerButton = document.createElement("button");
     document.body.appendChild(openerButton);
     const { unmount } = render(
-      <MatchScorecardDialog match={makeOdiMatch(makeApiMatchOne())} openerButton={openerButton} onClose={() => {}} />,
+      <MatchScorecardDialog match={makeInternationalMatch(makeApiMatchOne())} openerButton={openerButton} onClose={() => {}} />,
     );
     expect(openerButton).not.toHaveFocus();
     unmount();
@@ -310,7 +310,7 @@ describe("MatchScorecardDialog", () => {
   it("locks body scroll while open and restores it on close", () => {
     document.body.style.overflow = "auto";
     const { unmount } = render(
-      <MatchScorecardDialog match={makeOdiMatch(makeApiMatchOne())} openerButton={null} onClose={() => {}} />,
+      <MatchScorecardDialog match={makeInternationalMatch(makeApiMatchOne())} openerButton={null} onClose={() => {}} />,
     );
     expect(document.body.style.overflow).toBe("hidden");
     unmount();

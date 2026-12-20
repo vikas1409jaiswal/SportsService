@@ -1,4 +1,10 @@
-import { fetchOdiMatches, readMatchScorecard, type OdiMatch } from "./odiMatchesApi";
+import { ODI_FORMAT, T20I_FORMAT } from "../cricketFormats";
+import {
+  fetchInternationalMatches,
+  getMatchesQueryOptions,
+  readMatchScorecard,
+  type InternationalMatch,
+} from "./internationalMatchesApi";
 
 const firstApiMatch = {
   matchUuid: "090df16a-e4b0-4e1d-a6d4-7ff16db560e1",
@@ -21,10 +27,10 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("fetchOdiMatches", () => {
+describe("fetchInternationalMatches", () => {
   it("requests the ODI internationalMatches endpoint", async () => {
     const fetchMock = mockFetchResponse([firstApiMatch]);
-    await fetchOdiMatches();
+    await fetchInternationalMatches(ODI_FORMAT);
     expect(String(fetchMock.mock.calls[0]?.[0])).toBe(
       "http://localhost:5001/CricketMatch/internationalMatches?format=2",
     );
@@ -33,8 +39,8 @@ describe("fetchOdiMatches", () => {
   it("returns the matches in API order", async () => {
     const secondApiMatch = { ...firstApiMatch, matchUuid: "2", matchTitle: "A vs B" };
     mockFetchResponse([firstApiMatch, secondApiMatch]);
-    const result = await fetchOdiMatches();
-    expect(result.map((m) => m.matchUuid)).toEqual([firstApiMatch.matchUuid, "2"]);
+    const result = await fetchInternationalMatches(ODI_FORMAT);
+    expect(result.map((match) => match.matchUuid)).toEqual([firstApiMatch.matchUuid, "2"]);
     expect(result[0]).toMatchObject({
       matchDate: "Jan 05 1971",
       matchTitle: "England vs Australia",
@@ -44,42 +50,66 @@ describe("fetchOdiMatches", () => {
 
   it("returns an empty array for an empty array", async () => {
     mockFetchResponse([]);
-    await expect(fetchOdiMatches()).resolves.toEqual([]);
+    await expect(fetchInternationalMatches(ODI_FORMAT)).resolves.toEqual([]);
   });
 
   it("returns an empty array for a non-array body", async () => {
     mockFetchResponse({ message: "hi" });
-    await expect(fetchOdiMatches()).resolves.toEqual([]);
+    await expect(fetchInternationalMatches(ODI_FORMAT)).resolves.toEqual([]);
   });
 
   it("rejects on a non-200 status", async () => {
     mockFetchResponse([firstApiMatch], 500);
-    await expect(fetchOdiMatches()).rejects.toThrow();
+    await expect(fetchInternationalMatches(ODI_FORMAT)).rejects.toThrow();
   });
 
   it("rejects when fetch rejects", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("network")));
-    await expect(fetchOdiMatches()).rejects.toThrow();
+    await expect(fetchInternationalMatches(ODI_FORMAT)).rejects.toThrow();
   });
 
   it("rejects when an item is missing a field or has a non-string field", async () => {
     const { venue: _venue, ...noVenue } = firstApiMatch;
     mockFetchResponse([firstApiMatch, noVenue]);
-    await expect(fetchOdiMatches()).rejects.toThrow();
+    await expect(fetchInternationalMatches(ODI_FORMAT)).rejects.toThrow();
 
     mockFetchResponse([{ ...firstApiMatch, matchDate: 19710105 }]);
-    await expect(fetchOdiMatches()).rejects.toThrow();
+    await expect(fetchInternationalMatches(ODI_FORMAT)).rejects.toThrow();
   });
 
   it("keeps the whole API item as rawMatch", async () => {
     mockFetchResponse([firstApiMatch]);
-    const result = await fetchOdiMatches();
+    const result = await fetchInternationalMatches(ODI_FORMAT);
     expect(result[0]?.rawMatch).toEqual(firstApiMatch);
   });
 
   it("does not fail the list because of malformed scorecard fields", async () => {
     mockFetchResponse([{ ...firstApiMatch, team1: { battingScoreCard: [{ runsScored: "8" }] }, team2: 5 }]);
-    await expect(fetchOdiMatches()).resolves.toHaveLength(1);
+    await expect(fetchInternationalMatches(ODI_FORMAT)).resolves.toHaveLength(1);
+  });
+});
+
+describe("T20I support", () => {
+  it("requests the T20I endpoint with format=0", async () => {
+    const fetchMock = mockFetchResponse([firstApiMatch]);
+    await fetchInternationalMatches(T20I_FORMAT);
+    expect(String(fetchMock.mock.calls[0]?.[0])).toBe(
+      "http://localhost:5001/CricketMatch/internationalMatches?format=0",
+    );
+  });
+
+  it("uses a separate query key per format", () => {
+    const odiKey = getMatchesQueryOptions(ODI_FORMAT).queryKey;
+    const t20iKey = getMatchesQueryOptions(T20I_FORMAT).queryKey;
+    expect(odiKey).toEqual(["internationalMatches", "http://localhost:5001", 2]);
+    expect(t20iKey).toEqual(["internationalMatches", "http://localhost:5001", 0]);
+    expect(odiKey).not.toEqual(t20iKey);
+  });
+
+  it("reads the T20I match number", async () => {
+    mockFetchResponse([{ ...firstApiMatch, matchNumber: "T20I no. 1" }]);
+    const result = await fetchInternationalMatches(T20I_FORMAT);
+    expect(result[0]?.matchNumber).toBe("T20I no. 1");
   });
 });
 
@@ -123,7 +153,7 @@ function makeApiTeam(name: string, overrides: Record<string, unknown> = {}) {
   };
 }
 
-function makeOdiMatch(rawOverrides: Record<string, unknown> = {}): OdiMatch {
+function makeInternationalMatch(rawOverrides: Record<string, unknown> = {}): InternationalMatch {
   const rawMatch = {
     ...firstApiMatch,
     series: "England [Marylebone Cricket Club] tour of Australia",
@@ -149,7 +179,7 @@ function makeOdiMatch(rawOverrides: Record<string, unknown> = {}): OdiMatch {
 
 describe("readMatchScorecard", () => {
   it("reads the match-level fields", () => {
-    const scorecard = readMatchScorecard(makeOdiMatch());
+    const scorecard = readMatchScorecard(makeInternationalMatch());
     expect(scorecard).toMatchObject({
       matchNumber: "ODI no. 1",
       series: "England [Marylebone Cricket Club] tour of Australia",
@@ -161,12 +191,12 @@ describe("readMatchScorecard", () => {
   });
 
   it("returns two innings, team1 first, with team names", () => {
-    const scorecard = readMatchScorecard(makeOdiMatch());
+    const scorecard = readMatchScorecard(makeInternationalMatch());
     expect(scorecard?.innings.map((innings) => innings.teamName)).toEqual(["England", "Australia"]);
   });
 
   it("reads the batting row of match 1", () => {
-    const innings = readMatchScorecard(makeOdiMatch())?.innings[0];
+    const innings = readMatchScorecard(makeInternationalMatch())?.innings[0];
     expect(innings?.batting[0]).toEqual({
       batterName: "Geoff Boycott",
       dismissal: "c Lawry b Thomson",
@@ -180,7 +210,7 @@ describe("readMatchScorecard", () => {
   });
 
   it("reads the bowling row of match 1", () => {
-    const innings = readMatchScorecard(makeOdiMatch())?.innings[0];
+    const innings = readMatchScorecard(makeInternationalMatch())?.innings[0];
     expect(innings?.bowling[0]).toEqual({
       bowlerName: "Graham McKenzie",
       overs: 7.4,
@@ -194,7 +224,7 @@ describe("readMatchScorecard", () => {
   });
 
   it("reads extras, fall of wickets and did-not-bat names", () => {
-    const innings = readMatchScorecard(makeOdiMatch())?.innings[0];
+    const innings = readMatchScorecard(makeInternationalMatch())?.innings[0];
     expect(innings?.extras).toBe("10");
     expect(innings?.fallOfWickets).toEqual(["1-21 (Geoff Boycott)"]);
     expect(innings?.didNotBat).toEqual(["Ashley Mallett"]);
@@ -205,21 +235,21 @@ describe("readMatchScorecard", () => {
       makeApiBattingRow({ playerName: { name: "B" } }),
       makeApiBattingRow({ playerName: { name: "A" } }),
     ];
-    const innings = readMatchScorecard(makeOdiMatch({ team1: makeApiTeam("England", { battingScoreCard: batting }) }))
+    const innings = readMatchScorecard(makeInternationalMatch({ team1: makeApiTeam("England", { battingScoreCard: batting }) }))
       ?.innings[0];
     expect(innings?.batting.map((row) => row.batterName)).toEqual(["B", "A"]);
   });
 
   it("returns an innings with empty rows for empty batting and bowling arrays", () => {
     const team1 = makeApiTeam("England", { battingScoreCard: [], bowlingScoreCard: [] });
-    const innings = readMatchScorecard(makeOdiMatch({ team1 }))?.innings[0];
+    const innings = readMatchScorecard(makeInternationalMatch({ team1 }))?.innings[0];
     expect(innings?.batting).toEqual([]);
     expect(innings?.bowling).toEqual([]);
   });
 
   it("accepts an innings with no fallOfWickets or didNotBat", () => {
     const { fallOfWickets: _fall, didNotBat: _didNotBat, ...team1 } = makeApiTeam("England");
-    const innings = readMatchScorecard(makeOdiMatch({ team1 }))?.innings[0];
+    const innings = readMatchScorecard(makeInternationalMatch({ team1 }))?.innings[0];
     expect(innings).toBeDefined();
     expect(innings?.fallOfWickets).toEqual([]);
     expect(innings?.didNotBat).toEqual([]);
@@ -227,7 +257,7 @@ describe("readMatchScorecard", () => {
 
   it("returns empty text for missing optional match fields instead of failing", () => {
     const scorecard = readMatchScorecard(
-      makeOdiMatch({ tossDecision: undefined, playerOfTheMatch: undefined, umpires: undefined }),
+      makeInternationalMatch({ tossDecision: undefined, playerOfTheMatch: undefined, umpires: undefined }),
     );
     expect(scorecard).not.toBeNull();
     expect(scorecard?.tossDecision).toBe("");
@@ -237,14 +267,14 @@ describe("readMatchScorecard", () => {
 
   it("returns null when a batting field has the wrong type", () => {
     const team1 = makeApiTeam("England", { battingScoreCard: [makeApiBattingRow({ runsScored: "8" })] });
-    expect(readMatchScorecard(makeOdiMatch({ team1 }))).toBeNull();
+    expect(readMatchScorecard(makeInternationalMatch({ team1 }))).toBeNull();
   });
 
   it("keeps a number the API leaves out as null instead of failing (older matches have no minutes, fours or sixes)", () => {
     const { minutes: _minutes, fours: _fours, sixes: _sixes, ...oldBattingRow } = makeApiBattingRow();
     const { oversBowled: _overs, ...oldBowlingRow } = makeApiBowlingRow();
     const team1 = makeApiTeam("England", { battingScoreCard: [oldBattingRow], bowlingScoreCard: [oldBowlingRow] });
-    const scorecard = readMatchScorecard(makeOdiMatch({ team1 }));
+    const scorecard = readMatchScorecard(makeInternationalMatch({ team1 }));
     expect(scorecard).not.toBeNull();
     expect(scorecard?.innings[0]?.batting[0]).toMatchObject({ minutes: null, fours: null, sixes: null });
     expect(scorecard?.innings[0]?.bowling[0]).toMatchObject({ overs: null });
@@ -252,26 +282,26 @@ describe("readMatchScorecard", () => {
 
   it("returns null when a batting number holds something other than a number", () => {
     const team2 = makeApiTeam("Australia", { battingScoreCard: [makeApiBattingRow({ strikeRate: "21.62" })] });
-    expect(readMatchScorecard(makeOdiMatch({ team2 }))).toBeNull();
+    expect(readMatchScorecard(makeInternationalMatch({ team2 }))).toBeNull();
   });
 
   it("returns null when a bowling number holds something other than a number", () => {
     const team1 = makeApiTeam("England", { bowlingScoreCard: [makeApiBowlingRow({ economy: "2.87" })] });
-    expect(readMatchScorecard(makeOdiMatch({ team1 }))).toBeNull();
+    expect(readMatchScorecard(makeInternationalMatch({ team1 }))).toBeNull();
   });
 
   it("returns null when a row has no player name", () => {
     const team1 = makeApiTeam("England", { battingScoreCard: [makeApiBattingRow({ playerName: undefined })] });
-    expect(readMatchScorecard(makeOdiMatch({ team1 }))).toBeNull();
+    expect(readMatchScorecard(makeInternationalMatch({ team1 }))).toBeNull();
   });
 
   it("returns null when a team block is missing or not an object", () => {
-    expect(readMatchScorecard(makeOdiMatch({ team1: undefined }))).toBeNull();
-    expect(readMatchScorecard(makeOdiMatch({ team2: "England" }))).toBeNull();
+    expect(readMatchScorecard(makeInternationalMatch({ team1: undefined }))).toBeNull();
+    expect(readMatchScorecard(makeInternationalMatch({ team2: "England" }))).toBeNull();
   });
 
   it("returns null when rawMatch is not an object", () => {
-    const match: OdiMatch = { ...makeOdiMatch(), rawMatch: "nope" };
+    const match: InternationalMatch = { ...makeInternationalMatch(), rawMatch: "nope" };
     expect(readMatchScorecard(match)).toBeNull();
     expect(readMatchScorecard({ ...match, rawMatch: null })).toBeNull();
   });

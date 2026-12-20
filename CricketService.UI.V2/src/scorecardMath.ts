@@ -1,15 +1,15 @@
-import type { OdiInningsScorecard } from "./api/odiMatchesApi";
+import type { InternationalInningsScorecard } from "./api/internationalMatchesApi";
 
 const MISSING_NUMBER_TEXT = "-";
 
-export function getInningsTotalRuns(innings: OdiInningsScorecard): number {
+export function getInningsTotalRuns(innings: InternationalInningsScorecard): number {
   const batterRuns = innings.batting.reduce((total, row) => total + (row.runs ?? 0), 0);
   const extras = Number(innings.extras);
   return batterRuns + (Number.isFinite(extras) ? extras : 0);
 }
 
 /** Uses fall of wickets; when the API has none, counts batters who are not "not out". */
-export function getInningsWickets(innings: OdiInningsScorecard): number {
+export function getInningsWickets(innings: InternationalInningsScorecard): number {
   if (innings.fallOfWickets.length > 0) return innings.fallOfWickets.length;
   return innings.batting.filter((row) => row.dismissal.trim().toLowerCase() !== "not out").length;
 }
@@ -25,7 +25,7 @@ export function formatDecimal(value: number | null): string {
 }
 
 /** Overs bowled in an innings (sum of the bowling rows, counted in balls), as `o.b`; whole overs have no `.b`. */
-export function getInningsOvers(innings: OdiInningsScorecard): string {
+export function getInningsOvers(innings: InternationalInningsScorecard): string {
   const totalBalls = innings.bowling.reduce((total, row) => {
     const overs = row.overs ?? 0;
     const wholeOvers = Math.floor(overs);

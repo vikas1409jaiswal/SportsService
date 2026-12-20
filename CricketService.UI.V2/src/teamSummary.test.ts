@@ -1,4 +1,4 @@
-import type { OdiMatch } from "./api/odiMatchesApi";
+import type { InternationalMatch } from "./api/internationalMatchesApi";
 import {
   buildTeamSummaryRows,
   formatSpan,
@@ -8,7 +8,7 @@ import {
   type TeamSummaryRow,
 } from "./teamSummary";
 
-function makeOdiMatch(team1: string, team2: string, matchDate: string, result: string): OdiMatch {
+function makeInternationalMatch(team1: string, team2: string, matchDate: string, result: string): InternationalMatch {
   return {
     matchUuid: "uuid",
     matchDate,
@@ -44,12 +44,12 @@ describe("readYear", () => {
 
 describe("buildTeamSummaryRows", () => {
   const matches = [
-    makeOdiMatch("India", "West Indies", "Jan 1 1990", "India won by 5 wickets"),
-    makeOdiMatch("West Indies", "India", "Jan 1 1995", "West Indies won by 10 runs"),
-    makeOdiMatch("India", "Canada", "Jan 1 2000", "Match tied"),
-    makeOdiMatch("Canada", "India", "Jan 1 2003", "Match tied (Canada won the Super Over)"),
-    makeOdiMatch("Canada", "India", "Jan 1 2007", "Match tied (D/L method)"),
-    makeOdiMatch("India", "Canada", "Jan 1 2011", "No result"),
+    makeInternationalMatch("India", "West Indies", "Jan 1 1990", "India won by 5 wickets"),
+    makeInternationalMatch("West Indies", "India", "Jan 1 1995", "West Indies won by 10 runs"),
+    makeInternationalMatch("India", "Canada", "Jan 1 2000", "Match tied"),
+    makeInternationalMatch("Canada", "India", "Jan 1 2003", "Match tied (Canada won the Super Over)"),
+    makeInternationalMatch("Canada", "India", "Jan 1 2007", "Match tied (D/L method)"),
+    makeInternationalMatch("India", "Canada", "Jan 1 2011", "No result"),
   ];
   const rows = buildTeamSummaryRows(matches);
   const getRow = (teamName: string) => rows.find((row) => row.teamName === teamName)!;
@@ -73,7 +73,7 @@ describe("buildTeamSummaryRows", () => {
   });
 
   it("skips a match with unreadable teams", () => {
-    const broken: OdiMatch = { ...makeOdiMatch("A", "B", "Jan 1 2000", "A won by 1 run"), rawMatch: {} };
+    const broken: InternationalMatch = { ...makeInternationalMatch("A", "B", "Jan 1 2000", "A won by 1 run"), rawMatch: {} };
     expect(buildTeamSummaryRows([broken])).toEqual([]);
   });
 });
@@ -109,8 +109,8 @@ describe("formatWinPercentage", () => {
 describe("buildTeamSummaryRows with other result wordings", () => {
   it("counts `won (lost fewer wickets)` and `awarded the match` as a win for that team", () => {
     const rows = buildTeamSummaryRows([
-      makeOdiMatch("India", "Zimbabwe", "Jan 1 2000", "India won (lost fewer wickets)"),
-      makeOdiMatch("Pakistan", "India", "Jan 1 2001", "Pakistan awarded the match (opposition conceded)"),
+      makeInternationalMatch("India", "Zimbabwe", "Jan 1 2000", "India won (lost fewer wickets)"),
+      makeInternationalMatch("Pakistan", "India", "Jan 1 2001", "Pakistan awarded the match (opposition conceded)"),
     ]);
     const india = rows.find((row) => row.teamName === "India")!;
     expect(india).toMatchObject({ matches: 2, won: 1, lost: 1 });

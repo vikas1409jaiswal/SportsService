@@ -1,8 +1,8 @@
 import { render, screen, within } from "@testing-library/react";
-import type { OdiInningsScorecard } from "../api/odiMatchesApi";
+import type { InternationalInningsScorecard } from "../api/internationalMatchesApi";
 import { InningsScorecard } from "./InningsScorecard";
 
-function makeInnings(overrides: Partial<OdiInningsScorecard> = {}): OdiInningsScorecard {
+function makeInnings(overrides: Partial<InternationalInningsScorecard> = {}): InternationalInningsScorecard {
   return {
     teamName: "England",
     batting: [
