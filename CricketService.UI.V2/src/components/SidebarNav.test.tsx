@@ -18,7 +18,7 @@ describe("SidebarNav", () => {
     renderSidebar();
     expect(getGroupButton()).toHaveAttribute("aria-expanded", "true");
     const links = screen.getAllByRole("link");
-    expect(links.map((link) => link.textContent)).toEqual(["One Day International", "Cricket Records"]);
+    expect(links.map((link) => link.textContent)).toEqual(["One Day International", "One Day International Records"]);
     expect(links.map((link) => link.getAttribute("href"))).toEqual(["#/matches/odi", "#/records"]);
   });
 
@@ -27,7 +27,7 @@ describe("SidebarNav", () => {
     fireEvent.click(getGroupButton());
     expect(getGroupButton()).toHaveAttribute("aria-expanded", "false");
     expect(screen.queryByRole("link", { name: "One Day International" })).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Cricket Records" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "One Day International Records" })).toBeInTheDocument();
     fireEvent.click(getGroupButton());
     expect(getGroupButton()).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByRole("link", { name: "One Day International" })).toBeInTheDocument();
@@ -47,7 +47,7 @@ describe("SidebarNav", () => {
 
   it("marks only the current link with aria-current=page", () => {
     renderSidebar("#/records");
-    expect(screen.getByRole("link", { name: "Cricket Records" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "One Day International Records" })).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("link", { name: "One Day International" })).not.toHaveAttribute("aria-current");
     expect(document.querySelectorAll('[aria-current="page"]')).toHaveLength(1);
   });
@@ -64,7 +64,7 @@ describe("SidebarNav", () => {
 
   it("calls onNavigate when a link is clicked", () => {
     const onNavigate = renderSidebar();
-    fireEvent.click(screen.getByRole("link", { name: "Cricket Records" }));
+    fireEvent.click(screen.getByRole("link", { name: "One Day International Records" }));
     expect(onNavigate).toHaveBeenCalledTimes(1);
   });
 

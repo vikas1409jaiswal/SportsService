@@ -45,7 +45,7 @@ describe("AppShell", () => {
   it("closes the menu when a link is chosen", () => {
     renderShell();
     fireEvent.click(getMenuButton());
-    fireEvent.click(screen.getByRole("link", { name: "Cricket Records" }));
+    fireEvent.click(screen.getByRole("link", { name: "One Day International Records" }));
     expect(getMenuButton()).toHaveAttribute("aria-expanded", "false");
     expect(getSidebar()).not.toHaveClass("sidebar-open");
   });
@@ -66,6 +66,6 @@ describe("AppShell", () => {
 
   it("passes the current address on so the current link is marked", () => {
     renderShell("#/records");
-    expect(screen.getByRole("link", { name: "Cricket Records" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "One Day International Records" })).toHaveAttribute("aria-current", "page");
   });
 });

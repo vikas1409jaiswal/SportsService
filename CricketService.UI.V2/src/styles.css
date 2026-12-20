@@ -497,3 +497,26 @@ tbody tr:last-child td {
   gap: 12px;
   margin-bottom: 10px;
 }
+
+.sub-tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid #d0d5dd;
+}
+
+.sub-tab {
+  padding: 8px 16px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: #475467;
+  cursor: pointer;
+}
+
+.sub-tab-active {
+  color: #1d4ed8;
+  border-bottom-color: #1d4ed8;
+}

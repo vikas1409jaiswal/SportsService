@@ -2,6 +2,8 @@ import { API_BASE_URL } from "../apiConfig";
 
 export interface OdiMatch {
   matchUuid: string;
+  /** Text like `ODI no. 1`; empty when the API sent none. */
+  matchNumber?: string;
   matchDate: string;
   matchTitle: string;
   venue: string;
@@ -59,7 +61,7 @@ function isRecord(value: unknown): value is UnknownRecord {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function isMatchListItem(value: unknown): value is UnknownRecord & Omit<OdiMatch, "rawMatch"> {
+function isMatchListItem(value: unknown): value is UnknownRecord & Omit<OdiMatch, "rawMatch" | "matchNumber"> {
   return (
     isRecord(value) &&
     typeof value.matchUuid === "string" &&
@@ -84,6 +86,7 @@ export async function fetchOdiMatches(signal?: AbortSignal): Promise<OdiMatch[]>
 
   return body.map((item) => ({
     matchUuid: item.matchUuid,
+    matchNumber: readText(item, "matchNumber"),
     matchDate: item.matchDate,
     matchTitle: item.matchTitle,
     venue: item.venue,
