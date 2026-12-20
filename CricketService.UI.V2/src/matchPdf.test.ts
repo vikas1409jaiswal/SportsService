@@ -285,15 +285,15 @@ describe("buildMatchPdf bowling scoreboards", () => {
 });
 
 describe("buildMatchPdf result and page marks", () => {
-  it("draws the result text on a red bar", async () => {
+  it("draws the result text on a burgundy bar", async () => {
     await buildMatchPdf(makeMatch({}, makeScorecardRaw()));
     expect(getDrawnTexts()).toContain("Australia won by 5 wickets");
-    expect(setFillColorMock).toHaveBeenCalledWith(255, 0, 0);
+    expect(setFillColorMock).toHaveBeenCalledWith(140, 28, 48);
   });
 
-  it("draws black bars for the scoreboard headings", async () => {
+  it("draws navy bars for the scoreboard headings", async () => {
     await buildMatchPdf(makeMatch({}, makeScorecardRaw()));
-    expect(setFillColorMock).toHaveBeenCalledWith(0, 0, 0);
+    expect(setFillColorMock).toHaveBeenCalledWith(16, 37, 66);
     expect(rectMock.mock.calls.length).toBeGreaterThanOrEqual(5);
   });
 
