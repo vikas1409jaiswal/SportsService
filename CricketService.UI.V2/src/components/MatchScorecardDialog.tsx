@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, type MouseEvent } from "react";
-import { readMatchScorecard, type OdiMatch } from "../api/odiMatchesApi";
+import { readMatchScorecard, type InternationalMatch } from "../api/internationalMatchesApi";
 import { InningsScorecard } from "./InningsScorecard";
 
 interface MatchScorecardDialogProps {
-  match: OdiMatch;
+  match: InternationalMatch;
   /** The button that opened the dialog; focus goes back to it on close. */
   openerButton: HTMLButtonElement | null;
   onClose: () => void;

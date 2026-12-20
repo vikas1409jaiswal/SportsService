@@ -1,7 +1,8 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { ODI_MATCHES_QUERY_KEY } from "./api/odiMatchesApi";
+import { ODI_FORMAT, T20I_FORMAT } from "./cricketFormats";
+import { getMatchesQueryOptions } from "./api/internationalMatchesApi";
 import { createAppQueryClient } from "./queryClient";
-import { OdiMatchesPage } from "./OdiMatchesPage";
+import { InternationalMatchesPage } from "./InternationalMatchesPage";
 import { renderWithQueryClient } from "./renderWithQueryClient";
 
 function makeApiBattingRow(playerName: string, outStatus: string, runsScored: number | string) {
@@ -81,16 +82,16 @@ afterEach(() => {
   document.body.style.overflow = "";
 });
 
-describe("OdiMatchesPage", () => {
+describe("InternationalMatchesPage", () => {
   it("shows Loading... before the data arrives", () => {
     vi.stubGlobal("fetch", vi.fn(() => new Promise(() => {})));
-    renderWithQueryClient(<OdiMatchesPage />);
+    renderWithQueryClient(<InternationalMatchesPage format={ODI_FORMAT} />);
     expect(screen.getByText("Loading...")).toBeInTheDocument();
   });
 
   it("shows the h1 title and no app header (the header lives in AppShell)", async () => {
     stubFetchOk(makeApiOdiMatches(3));
-    renderWithQueryClient(<OdiMatchesPage />);
+    renderWithQueryClient(<InternationalMatchesPage format={ODI_FORMAT} />);
     await screen.findByRole("table");
     expect(screen.getByRole("heading", { level: 1, name: "ODI International Matches" })).toBeInTheDocument();
     expect(screen.queryByText("Cricket Service")).not.toBeInTheDocument();
@@ -99,7 +100,7 @@ describe("OdiMatchesPage", () => {
 
   it("loads from the ODI endpoint on open", async () => {
     const fetchMock = stubFetchOk(makeApiOdiMatches(1));
-    renderWithQueryClient(<OdiMatchesPage />);
+    renderWithQueryClient(<InternationalMatchesPage format={ODI_FORMAT} />);
     await screen.findByRole("table");
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(String(fetchMock.mock.calls[0]?.[0])).toBe(
@@ -109,7 +110,7 @@ describe("OdiMatchesPage", () => {
 
   it("shows header, columns, first row, 12 rows, count and Page 1 of 84 for 1000 matches", async () => {
     stubFetchOk(makeApiOdiMatches(1000));
-    renderWithQueryClient(<OdiMatchesPage />);
+    renderWithQueryClient(<InternationalMatchesPage format={ODI_FORMAT} />);
     expect(
       await screen.findByRole("heading", { level: 1, name: "ODI International Matches" }),
     ).toBeInTheDocument();
@@ -136,39 +137,39 @@ describe("OdiMatchesPage", () => {
 
   it("shows Error loading matches. when fetch rejects", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
-    renderWithQueryClient(<OdiMatchesPage />);
+    renderWithQueryClient(<InternationalMatchesPage format={ODI_FORMAT} />);
     expect(await screen.findByText("Error loading matches.")).toBeInTheDocument();
     expect(screen.queryByText("Loading...")).not.toBeInTheDocument();
   });
 
   it("shows Error loading matches. on a non-200 status", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("boom", { status: 500 })));
-    renderWithQueryClient(<OdiMatchesPage />);
+    renderWithQueryClient(<InternationalMatchesPage format={ODI_FORMAT} />);
     expect(await screen.findByText("Error loading matches.")).toBeInTheDocument();
   });
 
   it("shows No data found. for an empty array", async () => {
     stubFetchOk([]);
-    renderWithQueryClient(<OdiMatchesPage />);
+    renderWithQueryClient(<InternationalMatchesPage format={ODI_FORMAT} />);
     expect(await screen.findByText("No data found.")).toBeInTheDocument();
   });
 
   it("shows No data found. for a non-array response", async () => {
     stubFetchOk({ unexpected: true });
-    renderWithQueryClient(<OdiMatchesPage />);
+    renderWithQueryClient(<InternationalMatchesPage format={ODI_FORMAT} />);
     expect(await screen.findByText("No data found.")).toBeInTheDocument();
   });
 
   it("shows Error loading matches. when an item is malformed", async () => {
     stubFetchOk([{ matchUuid: "1", matchDate: "Jan 05 1971" }]);
-    renderWithQueryClient(<OdiMatchesPage />);
+    renderWithQueryClient(<InternationalMatchesPage format={ODI_FORMAT} />);
     expect(await screen.findByText("Error loading matches.")).toBeInTheDocument();
   });
 
   describe("scorecard dialog", () => {
     async function renderLoadedPage(matchCount = 30) {
       stubFetchOk(makeApiOdiMatches(matchCount));
-      renderWithQueryClient(<OdiMatchesPage />);
+      renderWithQueryClient(<InternationalMatchesPage format={ODI_FORMAT} />);
       await screen.findByRole("table");
     }
 
@@ -250,7 +251,7 @@ describe("OdiMatchesPage", () => {
         [makeApiBowlingRow("Graham McKenzie")],
       );
       stubFetchOk(apiMatches);
-      renderWithQueryClient(<OdiMatchesPage />);
+      renderWithQueryClient(<InternationalMatchesPage format={ODI_FORMAT} />);
       await screen.findByRole("table");
 
       expect(screen.getAllByRole("row")).toHaveLength(13);
@@ -271,7 +272,7 @@ describe("OdiMatchesPage", () => {
       if (!emptyMatch) throw new Error("fixture missing");
       emptyMatch.team1 = makeApiTeam("Team 2", [], []);
       stubFetchOk(apiMatches);
-      renderWithQueryClient(<OdiMatchesPage />);
+      renderWithQueryClient(<InternationalMatchesPage format={ODI_FORMAT} />);
       await screen.findByRole("table");
 
       fireEvent.click(getScorecardButtons()[2] as HTMLElement);
@@ -282,7 +283,7 @@ describe("OdiMatchesPage", () => {
   });
 });
 
-describe("OdiMatchesPage cache", () => {
+describe("InternationalMatchesPage cache", () => {
   function makeCachedOdiMatches() {
     return [
       {
@@ -298,13 +299,13 @@ describe("OdiMatchesPage cache", () => {
 
   function makeSeededQueryClient() {
     const queryClient = createAppQueryClient();
-    queryClient.setQueryData(ODI_MATCHES_QUERY_KEY, makeCachedOdiMatches());
+    queryClient.setQueryData(getMatchesQueryOptions(ODI_FORMAT).queryKey, makeCachedOdiMatches());
     return queryClient;
   }
 
   it("shows cached matches without calling the API", async () => {
     const fetchMock = stubFetchOk(makeApiOdiMatches(3));
-    renderWithQueryClient(<OdiMatchesPage />, makeSeededQueryClient());
+    renderWithQueryClient(<InternationalMatchesPage format={ODI_FORMAT} />, makeSeededQueryClient());
 
     expect(await screen.findByText("Cached Team vs Cached Rival")).toBeInTheDocument();
     expect(screen.queryByText("Loading...")).not.toBeInTheDocument();
@@ -313,7 +314,7 @@ describe("OdiMatchesPage cache", () => {
 
   it("shows the Updated text and a Refresh button when the matches are loaded", async () => {
     stubFetchOk(makeApiOdiMatches(3));
-    renderWithQueryClient(<OdiMatchesPage />);
+    renderWithQueryClient(<InternationalMatchesPage format={ODI_FORMAT} />);
     await screen.findByRole("table");
     expect(screen.getByText(/^Updated /)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Refresh" })).toBeInTheDocument();
@@ -326,7 +327,7 @@ describe("OdiMatchesPage cache", () => {
       .mockImplementationOnce(() => Promise.resolve(new Response(JSON.stringify(makeApiOdiMatches(3)), { status: 200 })))
       .mockImplementationOnce(() => new Promise<Response>((resolve) => (resolveRefresh = resolve)));
     vi.stubGlobal("fetch", fetchMock);
-    renderWithQueryClient(<OdiMatchesPage />);
+    renderWithQueryClient(<InternationalMatchesPage format={ODI_FORMAT} />);
     await screen.findByRole("table");
     expect(fetchMock).toHaveBeenCalledTimes(1);
 
@@ -354,7 +355,7 @@ describe("OdiMatchesPage cache", () => {
       .mockImplementationOnce(() => Promise.resolve(new Response(JSON.stringify(makeApiOdiMatches(3)), { status: 200 })))
       .mockRejectedValueOnce(new TypeError("Failed to fetch"));
     vi.stubGlobal("fetch", fetchMock);
-    renderWithQueryClient(<OdiMatchesPage />);
+    renderWithQueryClient(<InternationalMatchesPage format={ODI_FORMAT} />);
     await screen.findByRole("table");
 
     fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
@@ -369,11 +370,80 @@ describe("OdiMatchesPage cache", () => {
   it("does not retry a failed first load", async () => {
     const fetchMock = vi.fn().mockRejectedValue(new TypeError("Failed to fetch"));
     vi.stubGlobal("fetch", fetchMock);
-    renderWithQueryClient(<OdiMatchesPage />);
+    renderWithQueryClient(<InternationalMatchesPage format={ODI_FORMAT} />);
 
     expect(await screen.findByText("Error loading matches.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Refresh" })).toBeInTheDocument();
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("InternationalMatchesPage for T20I", () => {
+  function makeApiT20iMatches(matchCount: number) {
+    return makeApiOdiMatches(matchCount).map((match, index) => ({ ...match, matchNumber: `T20I no. ${index + 1}` }));
+  }
+
+  it("shows the T20 International Matches title and the T20I No. column", async () => {
+    stubFetchOk(makeApiT20iMatches(3));
+    renderWithQueryClient(<InternationalMatchesPage format={T20I_FORMAT} />);
+    await screen.findByRole("table");
+    expect(screen.getByRole("heading", { level: 1, name: "T20 International Matches" })).toBeInTheDocument();
+    expect(screen.getAllByRole("columnheader").map((header) => header.textContent)).toEqual([
+      "T20I No.",
+      "Date",
+      "Match",
+      "Venue",
+      "Result",
+      "Scorecard",
+      "PDF",
+    ]);
+    expect(screen.getAllByRole("row")[1]).toHaveTextContent("T20I no. 1");
+  });
+
+  it("loads from the T20I endpoint (format=0) only", async () => {
+    const fetchMock = stubFetchOk(makeApiT20iMatches(1));
+    renderWithQueryClient(<InternationalMatchesPage format={T20I_FORMAT} />);
+    await screen.findByRole("table");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(String(fetchMock.mock.calls[0]?.[0])).toBe(
+      "http://localhost:5001/CricketMatch/internationalMatches?format=0",
+    );
+  });
+
+  it("opens the scorecard and has a PDF button for a T20I match", async () => {
+    stubFetchOk(makeApiT20iMatches(3));
+    renderWithQueryClient(<InternationalMatchesPage format={T20I_FORMAT} />);
+    await screen.findByRole("table");
+    expect(screen.getAllByRole("button", { name: /^PDF / })).toHaveLength(3);
+    fireEvent.click(getScorecardButtons()[0]!);
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+  });
+
+  it("does not use cached ODI matches and requests T20I", async () => {
+    const queryClient = createAppQueryClient();
+    queryClient.setQueryData(getMatchesQueryOptions(ODI_FORMAT).queryKey, [
+      { matchUuid: "odi-1", matchDate: "D", matchTitle: "Cached ODI Match", venue: "V", result: "R", rawMatch: {} },
+    ]);
+    const fetchMock = stubFetchOk(makeApiT20iMatches(2));
+    renderWithQueryClient(<InternationalMatchesPage format={T20I_FORMAT} />, queryClient);
+    await screen.findByRole("table");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText("Cached ODI Match")).not.toBeInTheDocument();
+  });
+
+  it("does not request T20I when the ODI list is fresh in the cache, and vice versa", async () => {
+    const queryClient = createAppQueryClient();
+    queryClient.setQueryData(getMatchesQueryOptions(ODI_FORMAT).queryKey, [
+      { matchUuid: "odi-1", matchDate: "D", matchTitle: "Cached ODI Match", venue: "V", result: "R", rawMatch: {} },
+    ]);
+    queryClient.setQueryData(getMatchesQueryOptions(T20I_FORMAT).queryKey, [
+      { matchUuid: "t-1", matchDate: "D", matchTitle: "Cached T20I Match", venue: "V", result: "R", rawMatch: {} },
+    ]);
+    const fetchMock = stubFetchOk([]);
+    renderWithQueryClient(<InternationalMatchesPage format={ODI_FORMAT} />, queryClient);
+    expect(await screen.findByText("Cached ODI Match")).toBeInTheDocument();
+    expect(screen.queryByText("Cached T20I Match")).not.toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

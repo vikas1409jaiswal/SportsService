@@ -1,9 +1,10 @@
-/** Logo file (in public/team-logos) of each ODI team, copied from CricketService.Data/StaticData/TeamImage. */
+/** Logo file (in public/team-logos) of each ODI and T20I team, copied from CricketService.Data/StaticData/TeamImage. */
 export const TEAM_LOGO_FILES: Readonly<Record<string, string>> = {
   "Afghanistan": "Afghanistan.png",
   "Africa XI": "Africa XI.jpg",
   "Asia XI": "Asia XI.jpg",
   "Australia": "Australia.png",
+  "Bahrain": "Bahrain.jpg",
   "Bangladesh": "Bangladesh.jpg",
   "Bermuda": "Bermuda.jpg",
   "Canada": "Canada.jpg",
@@ -15,6 +16,8 @@ export const TEAM_LOGO_FILES: Readonly<Record<string, string>> = {
   "Ireland": "Ireland.png",
   "Jersey": "Jersey.png",
   "Kenya": "Kenya.png",
+  "Kuwait": "Kuwait.png",
+  "Maldives": "Maldives.png",
   "Namibia": "Namibia.png",
   "Nepal": "Nepal.png",
   "Netherlands": "Netherlands.png",
@@ -22,6 +25,9 @@ export const TEAM_LOGO_FILES: Readonly<Record<string, string>> = {
   "Oman": "Oman.png",
   "Pakistan": "Pakistan.png",
   "Papua New Guinea": "Papua New Guinea.png",
+  "Philippines": "Philippines.jpg",
+  "Qatar": "Qatar.jpg",
+  "Saudi Arabia": "Saudi Arabia.jpg",
   "Scotland": "Scotland.png",
   "South Africa": "South Africa.png",
   "Sri Lanka": "Sri Lanka.jpg",

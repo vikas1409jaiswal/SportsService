@@ -1,8 +1,8 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MatchesTable } from "./MatchesTable";
-import type { OdiMatch } from "../api/odiMatchesApi";
+import type { InternationalMatch } from "../api/internationalMatchesApi";
 
-function makeOdiMatches(n: number): OdiMatch[] {
+function makeOdiMatches(n: number): InternationalMatch[] {
   return Array.from({ length: n }, (_, i) => ({
     matchUuid: `uuid-${i}`,
     matchDate: i === 0 ? "Jan 05 1971" : `Date ${i}`,
@@ -15,12 +15,18 @@ function makeOdiMatches(n: number): OdiMatch[] {
 
 const getButton = (name: string) => screen.getByRole("button", { name });
 
-function renderTable(matches: OdiMatch[], onOpenScorecard = vi.fn()) {
-  render(<MatchesTable matches={matches} onOpenScorecard={onOpenScorecard} />);
+function renderTable(matches: InternationalMatch[], onOpenScorecard = vi.fn()) {
+  render(<MatchesTable numberColumnLabel="ODI No." matches={matches} onOpenScorecard={onOpenScorecard} />);
   return onOpenScorecard;
 }
 
 describe("MatchesTable", () => {
+  it("shows the number column label it is given", () => {
+    render(<MatchesTable numberColumnLabel="T20I No." matches={makeOdiMatches(2)} onOpenScorecard={vi.fn()} />);
+    expect(screen.getAllByRole("columnheader")[0]).toHaveTextContent("T20I No.");
+    expect(screen.queryByRole("columnheader", { name: "ODI No." })).not.toBeInTheDocument();
+  });
+
   it("shows seven column headers ending Scorecard, PDF", () => {
     renderTable(makeOdiMatches(3));
     const headers = screen.getAllByRole("columnheader").map((h) => h.textContent);
@@ -37,7 +43,7 @@ describe("MatchesTable", () => {
   it("calls onDownloadPdf with the match of the clicked row", () => {
     const matches = makeOdiMatches(5);
     const onDownloadPdf = vi.fn().mockResolvedValue(undefined);
-    render(<MatchesTable matches={matches} onOpenScorecard={vi.fn()} onDownloadPdf={onDownloadPdf} />);
+    render(<MatchesTable numberColumnLabel="ODI No." matches={matches} onOpenScorecard={vi.fn()} onDownloadPdf={onDownloadPdf} />);
     fireEvent.click(getButton("PDF Team 2 vs Other 2"));
     expect(onDownloadPdf).toHaveBeenCalledTimes(1);
     expect(onDownloadPdf).toHaveBeenCalledWith(matches[2]);
@@ -48,7 +54,7 @@ describe("MatchesTable", () => {
       .fn()
       .mockRejectedValueOnce(new Error("boom"))
       .mockResolvedValueOnce(undefined);
-    render(<MatchesTable matches={makeOdiMatches(3)} onOpenScorecard={vi.fn()} onDownloadPdf={onDownloadPdf} />);
+    render(<MatchesTable numberColumnLabel="ODI No." matches={makeOdiMatches(3)} onOpenScorecard={vi.fn()} onDownloadPdf={onDownloadPdf} />);
     expect(screen.queryByText("Could not create the PDF.")).not.toBeInTheDocument();
     fireEvent.click(getButton("PDF England vs Australia"));
     expect(await screen.findByText("Could not create the PDF.")).toBeInTheDocument();
@@ -69,7 +75,7 @@ describe("MatchesTable", () => {
   });
 
   it("says 1 match, not 1 matches, for a single match", () => {
-    render(<MatchesTable matches={makeOdiMatches(1)} onOpenScorecard={vi.fn()} />);
+    render(<MatchesTable numberColumnLabel="ODI No." matches={makeOdiMatches(1)} onOpenScorecard={vi.fn()} />);
     expect(screen.getByText("1 match")).toBeInTheDocument();
   });
 

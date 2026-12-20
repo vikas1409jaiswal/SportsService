@@ -18,8 +18,31 @@ describe("SidebarNav", () => {
     renderSidebar();
     expect(getGroupButton()).toHaveAttribute("aria-expanded", "true");
     const links = screen.getAllByRole("link");
-    expect(links.map((link) => link.textContent)).toEqual(["One Day International", "One Day International Records"]);
-    expect(links.map((link) => link.getAttribute("href"))).toEqual(["#/matches/odi", "#/records"]);
+    expect(links.map((link) => link.textContent)).toEqual([
+      "One Day International",
+      "T20 International",
+      "One Day International Records",
+      "T20 International Records",
+    ]);
+    expect(links.map((link) => link.getAttribute("href"))).toEqual([
+      "#/matches/odi",
+      "#/matches/t20i",
+      "#/records",
+      "#/records/t20i",
+    ]);
+  });
+
+  it("marks the T20 International link as current on #/matches/t20i", () => {
+    renderSidebar("#/matches/t20i");
+    expect(screen.getByRole("link", { name: "T20 International" })).toHaveAttribute("aria-current", "page");
+    expect(document.querySelectorAll('[aria-current="page"]')).toHaveLength(1);
+    expect(getGroupButton()).toHaveClass("sidebar-group-current");
+  });
+
+  it("marks the T20 International Records link as current on #/records/t20i", () => {
+    renderSidebar("#/records/t20i");
+    expect(screen.getByRole("link", { name: "T20 International Records" })).toHaveAttribute("aria-current", "page");
+    expect(document.querySelectorAll('[aria-current="page"]')).toHaveLength(1);
   });
 
   it("collapses and expands the group on click", () => {

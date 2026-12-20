@@ -163,3 +163,63 @@ describe("App", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Cricket Records", hidden: true })).not.toBeVisible();
   });
 });
+
+describe("App with T20I", () => {
+  it("shows all four sidebar links", async () => {
+    stubFetchOk(makeApiOdiMatches(1));
+    renderWithQueryClient(<App />);
+    await screen.findByRole("table");
+    for (const name of [
+      "One Day International",
+      "T20 International",
+      "One Day International Records",
+      "T20 International Records",
+    ]) {
+      expect(getSidebarLink(name)).toBeInTheDocument();
+    }
+  });
+
+  it("mounts the T20I matches page on #/matches/t20i and requests format=0 only", async () => {
+    const fetchMock = stubFetchOk(makeApiOdiMatches(3));
+    window.location.hash = "#/matches/t20i";
+    renderWithQueryClient(<App />);
+    expect(screen.getByRole("heading", { level: 1, name: "T20 International Matches" })).toBeVisible();
+    await screen.findByRole("table");
+    expect(screen.getAllByRole("columnheader")[0]).toHaveTextContent("T20I No.");
+    expect(getSidebarLink("T20 International")).toHaveAttribute("aria-current", "page");
+    expect(screen.queryByRole("heading", { name: "ODI International Matches" })).not.toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(String(fetchMock.mock.calls[0]?.[0])).toContain("format=0");
+  });
+
+  it("mounts the T20I records page on #/records/t20i", async () => {
+    const fetchMock = stubFetchOk(makeApiOdiMatches(3));
+    window.location.hash = "#/records/t20i";
+    renderWithQueryClient(<App />);
+    expect(screen.getByRole("heading", { level: 1, name: "T20 International Records" })).toBeVisible();
+    expect(await screen.findByRole("heading", { level: 2, name: "Team Summary" })).toBeVisible();
+    expect(getSidebarLink("T20 International Records")).toHaveAttribute("aria-current", "page");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(String(fetchMock.mock.calls[0]?.[0])).toContain("format=0");
+  });
+
+  it("caches ODI and T20I separately: each format is requested once with its own id", async () => {
+    const fetchMock = stubFetchOk(makeApiOdiMatches(3));
+    renderWithQueryClient(<App />);
+    await screen.findByRole("table");
+    goToAddress("#/matches/t20i");
+    await screen.findByRole("heading", { level: 1, name: "T20 International Matches" });
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    });
+    goToAddress("#/matches/odi");
+    goToAddress("#/records/t20i");
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    });
+    const urls = fetchMock.mock.calls.map((call) => String(call[0]));
+    expect(urls).toHaveLength(2);
+    expect(urls.some((url) => url.endsWith("format=2"))).toBe(true);
+    expect(urls.some((url) => url.endsWith("format=0"))).toBe(true);
+  });
+});

@@ -1,4 +1,4 @@
-import type { OdiMatch } from "./api/odiMatchesApi";
+import type { InternationalMatch } from "./api/internationalMatchesApi";
 
 export interface TeamSummaryRow {
   teamName: string;
@@ -35,7 +35,7 @@ export function readYear(matchDate: string): number | null {
   return found ? Number(found[1]) : null;
 }
 
-function readMatchFacts(match: OdiMatch): MatchFacts | null {
+function readMatchFacts(match: InternationalMatch): MatchFacts | null {
   if (typeof match.rawMatch !== "object" || match.rawMatch === null) return null;
   const raw = match.rawMatch as Record<string, unknown>;
   const firstTeam = readTeamName(raw.team1);
@@ -102,7 +102,7 @@ function addMatchToRow(row: TeamSummaryRow, facts: MatchFacts) {
 }
 
 /** One row per ODI team, sorted by team name. A match with unreadable teams is skipped. */
-export function buildTeamSummaryRows(matches: OdiMatch[]): TeamSummaryRow[] {
+export function buildTeamSummaryRows(matches: InternationalMatch[]): TeamSummaryRow[] {
   const rowsByTeamName = new Map<string, TeamSummaryRow>();
 
   for (const match of matches) {

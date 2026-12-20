@@ -1,14 +1,19 @@
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { odiMatchesQueryOptions } from "./api/odiMatchesApi";
+import { getMatchesQueryOptions } from "./api/internationalMatchesApi";
 import { TeamSummaryTable } from "./components/TeamSummaryTable";
+import type { CricketFormatSettings } from "./cricketFormats";
 import { buildTeamSummaryRows } from "./teamSummary";
 
 const RECORD_TABS = ["Team Records"] as const;
 
-export function CricketRecordsPage() {
+interface InternationalRecordsPageProps {
+  format: CricketFormatSettings;
+}
+
+export function InternationalRecordsPage({ format }: InternationalRecordsPageProps) {
   const [activeTab, setActiveTab] = useState<(typeof RECORD_TABS)[number]>("Team Records");
-  const matchesQuery = useQuery(odiMatchesQueryOptions);
+  const matchesQuery = useQuery(getMatchesQueryOptions(format));
   const teamSummaryRows = useMemo(
     () => (matchesQuery.data ? buildTeamSummaryRows(matchesQuery.data) : []),
     [matchesQuery.data],
@@ -19,7 +24,7 @@ export function CricketRecordsPage() {
 
   return (
     <>
-      <h1 className="page-title">Cricket Records</h1>
+      <h1 className="page-title">{format.recordsTitle}</h1>
       <div className="sub-tabs" role="tablist" aria-label="Record types">
         {RECORD_TABS.map((tab) => (
           <button

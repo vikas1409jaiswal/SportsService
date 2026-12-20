@@ -1,6 +1,6 @@
 import type { jsPDF } from "jspdf";
 import type { CellHookData, UserOptions } from "jspdf-autotable";
-import { readMatchScorecard, type OdiInningsScorecard, type OdiMatch, type OdiMatchScorecard } from "./api/odiMatchesApi";
+import { readMatchScorecard, type InternationalInningsScorecard, type InternationalMatch, type InternationalMatchScorecard } from "./api/internationalMatchesApi";
 import { TEAM_LOGO_FILES } from "./teamLogoFiles";
 import { formatCount, getInningsOvers, getInningsTotalRuns, getInningsWickets } from "./scorecardMath";
 
@@ -50,7 +50,7 @@ interface Column {
 }
 
 /** `<matchNumber>_<matchTitle>.pdf`; the date replaces a missing match number. */
-export function getMatchPdfFileName(match: OdiMatch): string {
+export function getMatchPdfFileName(match: InternationalMatch): string {
   const prefix = match.matchNumber?.trim() ? match.matchNumber : match.matchDate;
   const baseName = `${prefix}_${match.matchTitle}`.replace(UNSAFE_FILE_NAME_CHARACTERS, "_");
   return `${baseName}.pdf`;
@@ -128,8 +128,8 @@ function drawBar(doc: jsPDF, column: Column, y: number, text: string, fill: Rgb,
 function drawMatchDetails(
   doc: jsPDF,
   autoTable: AutoTable,
-  match: OdiMatch,
-  scorecard: OdiMatchScorecard | null,
+  match: InternationalMatch,
+  scorecard: InternationalMatchScorecard | null,
   logos: readonly [TeamLogo | null, TeamLogo | null],
 ): number {
   const pageWidth = doc.internal.pageSize.getWidth();
@@ -178,7 +178,7 @@ function styleBodyCell(data: CellHookData, fill: Rgb, frame: Rgb): void {
   data.cell.styles.lineWidth = 2;
 }
 
-function drawBattingTable(doc: jsPDF, autoTable: AutoTable, innings: OdiInningsScorecard, overs: string, column: Column, startY: number, pageWidth: number): number {
+function drawBattingTable(doc: jsPDF, autoTable: AutoTable, innings: InternationalInningsScorecard, overs: string, column: Column, startY: number, pageWidth: number): number {
   const rowStatuses: { name: string; status: string; isNotOut: boolean; isDidNotBat: boolean }[] = [
     ...innings.batting.map((row) => ({
       name: row.batterName,
@@ -255,7 +255,7 @@ function drawBattingTable(doc: jsPDF, autoTable: AutoTable, innings: OdiInningsS
   return getLastTableEndY(doc);
 }
 
-function drawBowlingTable(doc: jsPDF, autoTable: AutoTable, innings: OdiInningsScorecard, column: Column, startY: number, pageWidth: number): number {
+function drawBowlingTable(doc: jsPDF, autoTable: AutoTable, innings: InternationalInningsScorecard, column: Column, startY: number, pageWidth: number): number {
   autoTable(doc, {
     startY,
     margin: { left: column.left, right: pageWidth - column.left - column.width },
@@ -302,7 +302,7 @@ function drawPageMarks(doc: jsPDF): void {
 }
 
 /** Builds the PDF of one match. jsPDF is loaded here, on first use, so it stays out of the main bundle. */
-export async function buildMatchPdf(match: OdiMatch): Promise<jsPDF> {
+export async function buildMatchPdf(match: InternationalMatch): Promise<jsPDF> {
   const [{ jsPDF: JsPdf }, { default: autoTable }] = await Promise.all([import("jspdf"), import("jspdf-autotable")]);
   const doc = new JsPdf({ unit: "pt", format: "a4" });
   const pageWidth = doc.internal.pageSize.getWidth();
@@ -346,7 +346,7 @@ export async function buildMatchPdf(match: OdiMatch): Promise<jsPDF> {
   return doc;
 }
 
-export async function downloadMatchPdf(match: OdiMatch): Promise<void> {
+export async function downloadMatchPdf(match: InternationalMatch): Promise<void> {
   const doc = await buildMatchPdf(match);
   doc.save(getMatchPdfFileName(match));
 }

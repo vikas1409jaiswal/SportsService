@@ -1,16 +1,21 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { odiMatchesQueryOptions, type OdiMatch } from "./api/odiMatchesApi";
+import { getMatchesQueryOptions, type InternationalMatch } from "./api/internationalMatchesApi";
 import { MatchScorecardDialog } from "./components/MatchScorecardDialog";
 import { MatchesTable } from "./components/MatchesTable";
+import type { CricketFormatSettings } from "./cricketFormats";
 
 interface ScorecardTarget {
-  match: OdiMatch;
+  match: InternationalMatch;
   openerButton: HTMLButtonElement;
 }
 
-export function OdiMatchesPage() {
-  const matchesQuery = useQuery(odiMatchesQueryOptions);
+interface InternationalMatchesPageProps {
+  format: CricketFormatSettings;
+}
+
+export function InternationalMatchesPage({ format }: InternationalMatchesPageProps) {
+  const matchesQuery = useQuery(getMatchesQueryOptions(format));
   const [scorecardTarget, setScorecardTarget] = useState<ScorecardTarget | null>(null);
 
   // Loading covers the first load, restoring the saved copy, and a refresh. After a failed refresh the old data
@@ -22,7 +27,7 @@ export function OdiMatchesPage() {
     void matchesQuery.refetch();
   }
 
-  function handleOpenScorecard(match: OdiMatch, openerButton: HTMLButtonElement) {
+  function handleOpenScorecard(match: InternationalMatch, openerButton: HTMLButtonElement) {
     setScorecardTarget({ match, openerButton });
   }
 
@@ -32,7 +37,7 @@ export function OdiMatchesPage() {
 
   return (
     <>
-      <h1 className="page-title">ODI International Matches</h1>
+      <h1 className="page-title">{format.matchesTitle}</h1>
       <section className="card">
         {isLoading && <p className="message">Loading...</p>}
         {!isLoading && (
@@ -47,7 +52,10 @@ export function OdiMatchesPage() {
         )}
         {hasFailed && <p className="message">Error loading matches.</p>}
         {matchesQuery.data && !hasFailed && !isLoading && (
-          <MatchesTable matches={matchesQuery.data} onOpenScorecard={handleOpenScorecard} />
+          <MatchesTable
+            matches={matchesQuery.data}
+            numberColumnLabel={format.numberColumnLabel}
+            onOpenScorecard={handleOpenScorecard} />
         )}
       </section>
       {scorecardTarget && (

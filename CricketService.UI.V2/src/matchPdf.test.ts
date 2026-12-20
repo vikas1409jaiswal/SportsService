@@ -1,4 +1,4 @@
-import type { OdiMatch } from "./api/odiMatchesApi";
+import type { InternationalMatch } from "./api/internationalMatchesApi";
 import { buildMatchPdf, downloadMatchPdf, getMatchPdfFileName } from "./matchPdf";
 
 const { textMock, rectMock, setFillColorMock, saveMock, outputMock, setPageMock, autoTableMock, addImageMock, getImagePropertiesMock } = vi.hoisted(() => ({
@@ -37,7 +37,7 @@ vi.mock("jspdf", () => {
 
 vi.mock("jspdf-autotable", () => ({ default: autoTableMock }));
 
-function makeMatch(overrides: Partial<OdiMatch> = {}, rawMatch?: unknown): OdiMatch {
+function makeMatch(overrides: Partial<InternationalMatch> = {}, rawMatch?: unknown): InternationalMatch {
   return {
     matchUuid: "uuid-1",
     matchNumber: "ODI no. 1",
