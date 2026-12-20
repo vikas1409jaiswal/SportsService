@@ -116,11 +116,13 @@ describe("OdiMatchesPage", () => {
     await screen.findByRole("table");
     expect(screen.queryByText("Loading...")).not.toBeInTheDocument();
     expect(screen.getAllByRole("columnheader").map((h) => h.textContent)).toEqual([
+      "ODI No.",
       "Date",
       "Match",
       "Venue",
       "Result",
       "Scorecard",
+      "PDF",
     ]);
     const rows = screen.getAllByRole("row");
     expect(rows).toHaveLength(13);

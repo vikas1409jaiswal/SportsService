@@ -1,5 +1,9 @@
-import type { BattingRow, OdiInningsScorecard } from "./api/odiMatchesApi";
-import { formatCount, formatDecimal, getInningsTotalRuns, getInningsWickets } from "./scorecardMath";
+import type { BattingRow, BowlingRow, OdiInningsScorecard } from "./api/odiMatchesApi";
+import { formatCount, formatDecimal, getInningsOvers, getInningsTotalRuns, getInningsWickets } from "./scorecardMath";
+
+function makeBowlingRow(overs: number | null): BowlingRow {
+  return { bowlerName: "Dennis Lillee", overs, maidens: 0, runs: 10, wickets: 1, wides: 0, noBalls: 0, economy: 3 };
+}
 
 function makeBattingRow(runs: number, dismissal: string): BattingRow {
   return {
@@ -105,5 +109,31 @@ describe("missing numbers", () => {
     };
     expect(getInningsTotalRuns(innings)).toBe(15);
     expect(getInningsWickets(innings)).toBe(1);
+  });
+});
+
+describe("getInningsOvers", () => {
+  it("adds the overs of the bowling rows, counted in balls", () => {
+    const innings = makeInnings({ bowling: [makeBowlingRow(10), makeBowlingRow(7.4), makeBowlingRow(0)] });
+    expect(getInningsOvers(innings)).toBe("17.4");
+  });
+
+  it("carries balls over into whole overs", () => {
+    const innings = makeInnings({ bowling: [makeBowlingRow(0.3), makeBowlingRow(0.3)] });
+    expect(getInningsOvers(innings)).toBe("1");
+  });
+
+  it("has no .0 for whole overs", () => {
+    const innings = makeInnings({ bowling: [10, 10, 10, 10, 10].map(makeBowlingRow) });
+    expect(getInningsOvers(innings)).toBe("50");
+  });
+
+  it("counts missing overs as 0", () => {
+    const innings = makeInnings({ bowling: [makeBowlingRow(null), makeBowlingRow(8)] });
+    expect(getInningsOvers(innings)).toBe("8");
+  });
+
+  it("is 0 when there are no bowling rows", () => {
+    expect(getInningsOvers(makeInnings({}))).toBe("0");
   });
 });
