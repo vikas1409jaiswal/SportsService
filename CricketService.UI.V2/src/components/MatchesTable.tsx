@@ -1,27 +1,50 @@
 import { useState } from "react";
 import type { OdiMatch } from "../api/odiMatchesApi";
+import { downloadMatchPdf } from "../matchPdf";
 import { getPageCount, getPageItems } from "../pagination";
 
 interface MatchesTableProps {
   matches: readonly OdiMatch[];
   pageSize?: number;
   onOpenScorecard: (match: OdiMatch, openerButton: HTMLButtonElement) => void;
+  /** Downloads the PDF of one match. Replaceable in tests. */
+  onDownloadPdf?: (match: OdiMatch) => Promise<void>;
 }
 
-const COLUMN_COUNT = 6;
+const COLUMN_COUNT = 7;
 
-export function MatchesTable({ matches, pageSize = 12, onOpenScorecard }: MatchesTableProps) {
+export function MatchesTable({
+  matches,
+  pageSize = 12,
+  onOpenScorecard,
+  onDownloadPdf = downloadMatchPdf,
+}: MatchesTableProps) {
   const [pageIndex, setPageIndex] = useState(0);
+  const [hasPdfError, setHasPdfError] = useState(false);
   const totalPages = getPageCount(matches.length, pageSize);
   const visibleMatches = getPageItems(matches, pageIndex, pageSize);
   const isFirstPage = pageIndex === 0;
   const isLastPage = pageIndex >= totalPages - 1;
+
+  async function handleDownloadPdf(match: OdiMatch) {
+    try {
+      await onDownloadPdf(match);
+      setHasPdfError(false);
+    } catch {
+      setHasPdfError(true);
+    }
+  }
 
   return (
     <section className="matches">
       <p className="match-count">
         {matches.length} {matches.length === 1 ? "match" : "matches"}
       </p>
+      {hasPdfError && (
+        <p className="message" role="alert">
+          Could not create the PDF.
+        </p>
+      )}
       <div className="table-scroll table-scroll-tall" role="region" aria-label="Matches" tabIndex={0}>
         <table className="matches-table">
           <thead>
@@ -32,6 +55,7 @@ export function MatchesTable({ matches, pageSize = 12, onOpenScorecard }: Matche
               <th>Venue</th>
               <th>Result</th>
               <th>Scorecard</th>
+              <th>PDF</th>
             </tr>
           </thead>
           <tbody>
@@ -50,6 +74,16 @@ export function MatchesTable({ matches, pageSize = 12, onOpenScorecard }: Matche
                       onClick={(event) => onOpenScorecard(match, event.currentTarget)}
                     >
                       Scorecard
+                    </button>
+                  </td>
+                  <td>
+                    <button
+                      type="button"
+                      className="button button-small"
+                      aria-label={`PDF ${match.matchTitle}`}
+                      onClick={() => void handleDownloadPdf(match)}
+                    >
+                      PDF
                     </button>
                   </td>
                 </tr>

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MatchesTable } from "./MatchesTable";
 import type { OdiMatch } from "../api/odiMatchesApi";
 
@@ -21,10 +21,39 @@ function renderTable(matches: OdiMatch[], onOpenScorecard = vi.fn()) {
 }
 
 describe("MatchesTable", () => {
-  it("shows six column headers, the last being Scorecard", () => {
+  it("shows seven column headers ending Scorecard, PDF", () => {
     renderTable(makeOdiMatches(3));
     const headers = screen.getAllByRole("columnheader").map((h) => h.textContent);
-    expect(headers).toEqual(["ODI No.", "Date", "Match", "Venue", "Result", "Scorecard"]);
+    expect(headers).toEqual(["ODI No.", "Date", "Match", "Venue", "Result", "Scorecard", "PDF"]);
+  });
+
+  it("has one PDF button per row named after the match title", () => {
+    renderTable(makeOdiMatches(30));
+    expect(screen.getAllByRole("button", { name: /^PDF / })).toHaveLength(12);
+    expect(getButton("PDF England vs Australia")).toBeInTheDocument();
+    expect(getButton("PDF Team 1 vs Other 1")).toBeInTheDocument();
+  });
+
+  it("calls onDownloadPdf with the match of the clicked row", () => {
+    const matches = makeOdiMatches(5);
+    const onDownloadPdf = vi.fn().mockResolvedValue(undefined);
+    render(<MatchesTable matches={matches} onOpenScorecard={vi.fn()} onDownloadPdf={onDownloadPdf} />);
+    fireEvent.click(getButton("PDF Team 2 vs Other 2"));
+    expect(onDownloadPdf).toHaveBeenCalledTimes(1);
+    expect(onDownloadPdf).toHaveBeenCalledWith(matches[2]);
+  });
+
+  it("shows Could not create the PDF. when the download fails and clears it after a later success", async () => {
+    const onDownloadPdf = vi
+      .fn()
+      .mockRejectedValueOnce(new Error("boom"))
+      .mockResolvedValueOnce(undefined);
+    render(<MatchesTable matches={makeOdiMatches(3)} onOpenScorecard={vi.fn()} onDownloadPdf={onDownloadPdf} />);
+    expect(screen.queryByText("Could not create the PDF.")).not.toBeInTheDocument();
+    fireEvent.click(getButton("PDF England vs Australia"));
+    expect(await screen.findByText("Could not create the PDF.")).toBeInTheDocument();
+    fireEvent.click(getButton("PDF England vs Australia"));
+    await waitFor(() => expect(screen.queryByText("Could not create the PDF.")).not.toBeInTheDocument());
   });
 
   it("does not render a heading inside the table component", () => {
@@ -65,7 +94,7 @@ describe("MatchesTable", () => {
     expect(dataRows).toHaveLength(12);
     for (const row of dataRows) {
       const buttons = Array.from(row.querySelectorAll("button"));
-      expect(buttons.map((b) => b.textContent)).toEqual(["Scorecard"]);
+      expect(buttons.map((b) => b.textContent)).toEqual(["Scorecard", "PDF"]);
     }
     expect(screen.getAllByRole("button", { name: "Scorecard" })).toHaveLength(12);
   });

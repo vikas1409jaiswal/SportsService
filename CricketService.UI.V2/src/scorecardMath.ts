@@ -23,3 +23,15 @@ export function formatCount(value: number | null): string {
 export function formatDecimal(value: number | null): string {
   return value === null ? MISSING_NUMBER_TEXT : value.toFixed(2);
 }
+
+/** Overs bowled in an innings (sum of the bowling rows, counted in balls), as `o.b`; whole overs have no `.b`. */
+export function getInningsOvers(innings: OdiInningsScorecard): string {
+  const totalBalls = innings.bowling.reduce((total, row) => {
+    const overs = row.overs ?? 0;
+    const wholeOvers = Math.floor(overs);
+    return total + wholeOvers * 6 + Math.round((overs - wholeOvers) * 10);
+  }, 0);
+  const remainingBalls = totalBalls % 6;
+  const wholeOvers = Math.floor(totalBalls / 6);
+  return remainingBalls === 0 ? String(wholeOvers) : `${wholeOvers}.${remainingBalls}`;
+}
