@@ -1,5 +1,12 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import type { InternationalMatch } from "../api/internationalMatchesApi";
+import {
+  EMPTY_MATCH_FILTERS,
+  filterMatches,
+  getFilterOptions,
+  isMatchFilterActive,
+  type MatchFilters,
+} from "../matchFilters";
 import { downloadMatchPdf } from "../matchPdf";
 import { getPageCount, getPageItems } from "../pagination";
 
@@ -24,10 +31,23 @@ export function MatchesTable({
 }: MatchesTableProps) {
   const [pageIndex, setPageIndex] = useState(0);
   const [hasPdfError, setHasPdfError] = useState(false);
-  const totalPages = getPageCount(matches.length, pageSize);
-  const visibleMatches = getPageItems(matches, pageIndex, pageSize);
+  const [filters, setFilters] = useState<MatchFilters>(EMPTY_MATCH_FILTERS);
+  const filterOptions = useMemo(() => getFilterOptions(matches), [matches]);
+  const filteredMatches = useMemo(() => filterMatches(matches, filters), [matches, filters]);
+  const totalPages = getPageCount(filteredMatches.length, pageSize);
+  const visibleMatches = getPageItems(filteredMatches, pageIndex, pageSize);
   const isFirstPage = pageIndex === 0;
   const isLastPage = pageIndex >= totalPages - 1;
+
+  function handleFilterChange(name: keyof MatchFilters, value: string) {
+    setFilters((current) => ({ ...current, [name]: value }));
+    setPageIndex(0);
+  }
+
+  function handleClearFilters() {
+    setFilters(EMPTY_MATCH_FILTERS);
+    setPageIndex(0);
+  }
 
   async function handleDownloadPdf(match: InternationalMatch) {
     try {
@@ -40,8 +60,79 @@ export function MatchesTable({
 
   return (
     <section className="matches">
+      <form className="match-filters" aria-label="Filter matches" onSubmit={(event) => event.preventDefault()}>
+        <label>
+          Team 1
+          <select value={filters.team1} onChange={(event) => handleFilterChange("team1", event.target.value)}>
+            <option value="">All</option>
+            {filterOptions.teams.map((team) => (
+              <option key={team} value={team}>
+                {team}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Team 2
+          <select value={filters.team2} onChange={(event) => handleFilterChange("team2", event.target.value)}>
+            <option value="">All</option>
+            {filterOptions.teams.map((team) => (
+              <option key={team} value={team}>
+                {team}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Year
+          <select value={filters.year} onChange={(event) => handleFilterChange("year", event.target.value)}>
+            <option value="">All</option>
+            {filterOptions.years.map((year) => (
+              <option key={year} value={year}>
+                {year}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          No. from
+          <input
+            type="number"
+            min={1}
+            value={filters.numberFrom}
+            onChange={(event) => handleFilterChange("numberFrom", event.target.value)}
+          />
+        </label>
+        <label>
+          No. to
+          <input
+            type="number"
+            min={1}
+            value={filters.numberTo}
+            onChange={(event) => handleFilterChange("numberTo", event.target.value)}
+          />
+        </label>
+        <label>
+          Venue
+          <input
+            type="text"
+            value={filters.venue}
+            placeholder="Any venue"
+            onChange={(event) => handleFilterChange("venue", event.target.value)}
+          />
+        </label>
+        <button
+          type="button"
+          className="button button-small"
+          onClick={handleClearFilters}
+          disabled={!isMatchFilterActive(filters)}
+        >
+          Clear filters
+        </button>
+      </form>
       <p className="match-count">
-        {matches.length} {matches.length === 1 ? "match" : "matches"}
+        {filteredMatches.length} {filteredMatches.length === 1 ? "match" : "matches"}
+        {filteredMatches.length !== matches.length && ` (of ${matches.length})`}
       </p>
       {hasPdfError && (
         <p className="message" role="alert">

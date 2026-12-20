@@ -520,3 +520,38 @@ tbody tr:last-child td {
   color: #1d4ed8;
   border-bottom-color: #1d4ed8;
 }
+
+/* ---- Match filters ---- */
+
+.match-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.match-filters label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.match-filters select,
+.match-filters input {
+  min-width: 130px;
+  padding: 6px 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--color-text);
+  background: var(--color-card);
+}
+
+.match-filters input[type="number"] {
+  min-width: 0;
+  width: 90px;
+}
