@@ -125,17 +125,29 @@ namespace CricketService.Desktop.Services
 
         public void KillDockerContainers(string solutionDirectory)
         {
+            ComposeDown(solutionDirectory, 10000);
+        }
+
+        /// <summary>Runs "docker-compose down" for the compose project in <paramref name="composeDirectory"/>.</summary>
+        public void StopComposeProject(string composeDirectory)
+        {
+            // Airflow takes a few seconds to shut down cleanly, so allow more time than for the databases.
+            ComposeDown(composeDirectory, 60000);
+        }
+
+        private static void ComposeDown(string workingDirectory, int timeoutMs)
+        {
             try
             {
                 var dockerStop = new ProcessStartInfo
                 {
                     FileName = "docker-compose",
                     Arguments = "down",
-                    WorkingDirectory = solutionDirectory,
+                    WorkingDirectory = workingDirectory,
                     UseShellExecute = false,
                     CreateNoWindow = true
                 };
-                Process.Start(dockerStop)?.WaitForExit(10000);
+                Process.Start(dockerStop)?.WaitForExit(timeoutMs);
             }
             catch { /* Ignore docker errors */ }
         }

@@ -5,10 +5,10 @@ namespace CricketService.Desktop.Tests
     public class ServiceConfigurationTests
     {
         [Fact]
-        public void Offers_all_frontend_and_api_in_that_order()
+        public void Offers_all_frontend_api_and_airflow_in_that_order()
         {
             ServiceConfiguration.Services.Select(s => s.Key)
-                .Should().Equal("all", "frontend", "api");
+                .Should().Equal("all", "frontend", "api", "airflow");
         }
 
         [Fact]
@@ -36,6 +36,7 @@ namespace CricketService.Desktop.Tests
             urls["api"].Should().Be("http://localhost:5001/swagger");
             urls["frontend"].Should().Be("http://localhost:44440");
             urls["all"].Should().Be("http://localhost:44440");
+            urls["airflow"].Should().Be("http://localhost:8080");
         }
 
         [Fact]
@@ -65,6 +66,32 @@ namespace CricketService.Desktop.Tests
         }
 
         [Fact]
+        public void Stopping_airflow_brings_down_only_its_own_compose_project()
+        {
+            var config = ServiceConfiguration.GetStopConfig("airflow");
+
+            config.DockerComposeDirectory.Should().Be("CricketService.Airflow");
+            config.KillDocker.Should().BeFalse("KillDocker runs compose down for the repo-root databases");
+            config.ProcessesToKill.Should().BeEmpty();
+            config.StatesToUpdate.Should().Equal("airflow");
+        }
+
+        [Fact]
+        public void Only_airflow_uses_a_separate_compose_directory()
+        {
+            ServiceConfiguration.Services
+                .Where(s => ServiceConfiguration.GetStopConfig(s.Key).DockerComposeDirectory != null)
+                .Select(s => s.Key).Should().Equal("airflow");
+        }
+
+        [Fact]
+        public void Services_with_a_port_are_the_ones_the_launcher_can_detect_on_startup()
+        {
+            ServiceConfiguration.Services.Where(s => s.Port.HasValue).ToDictionary(s => s.Key, s => s.Port)
+                .Should().Equal(new Dictionary<string, int?> { ["frontend"] = 44440, ["api"] = 5001, ["airflow"] = 8080 });
+        }
+
+        [Fact]
         public void Unknown_service_is_rejected()
         {
             var act = () => ServiceConfiguration.GetStopConfig("database");
@@ -78,6 +105,23 @@ namespace CricketService.Desktop.Tests
             foreach (var key in idle.Keys)
             {
                 ServiceConfiguration.FindConflict(key, idle).Should().BeNull();
+            }
+        }
+
+        [Fact]
+        public void Airflow_never_conflicts_with_anything()
+        {
+            var everythingElseRunning = new Dictionary<string, bool> { ["all"] = true, ["frontend"] = true, ["api"] = true, ["airflow"] = false };
+            ServiceConfiguration.FindConflict("airflow", everythingElseRunning).Should().BeNull();
+        }
+
+        [Fact]
+        public void Airflow_running_does_not_block_all_or_the_single_services()
+        {
+            var states = new Dictionary<string, bool> { ["all"] = false, ["frontend"] = false, ["api"] = false, ["airflow"] = true };
+            foreach (var key in new[] { "all", "frontend", "api" })
+            {
+                ServiceConfiguration.FindConflict(key, states).Should().BeNull();
             }
         }
 

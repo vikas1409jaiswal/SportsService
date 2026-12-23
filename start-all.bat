@@ -43,10 +43,6 @@ if "%SILENT_MODE%"=="false" (
     start "" /min cmd /c "cd CricketService.Api && dotnet run >nul 2>&1"
 )
 
-REM Wait for backend to start
-if "%SILENT_MODE%"=="false" echo ⏳ Waiting for backend to initialize...
-timeout /t 5 /nobreak >nul
-
 REM Start frontend in new window
 if "%SILENT_MODE%"=="false" (
     echo 🎨 Starting Frontend, UI %UI_VERSION%...
@@ -55,18 +51,33 @@ if "%SILENT_MODE%"=="false" (
     start "" /min cmd /c "cd %UI_DIR% && %UI_CMD% >nul 2>&1"
 )
 
-REM Wait for frontend to start and then open in Chrome
-if "%SILENT_MODE%"=="false" echo ⏳ Waiting for frontend to initialize...
-timeout /t 10 /nobreak >nul
+REM Both are starting in parallel; wait until each one really answers before opening it
+if "%SILENT_MODE%"=="false" echo ⏳ Waiting for the API to be healthy...
+call "%~dp0scripts\wait-for-url.bat" http://localhost:5001/swagger/v1/swagger.json 180
+if errorlevel 1 (
+    set API_OK=false
+    if "%SILENT_MODE%"=="false" echo ❌ the API did not become healthy in time - not opening it. Check its window / logs.
+) else (
+    set API_OK=true
+)
+if "%SILENT_MODE%"=="false" echo ⏳ Waiting for the frontend to be healthy...
+call "%~dp0scripts\wait-for-url.bat" http://localhost:44440 180
+if errorlevel 1 (
+    set UI_OK=false
+    if "%SILENT_MODE%"=="false" echo ❌ the frontend did not become healthy in time - not opening it. Check its window / logs.
+) else (
+    set UI_OK=true
+)
 
-REM Open Swagger UI first
-if "%SILENT_MODE%"=="false" echo 🔧 Opening Backend Swagger UI in Chrome...
-start "" "chrome.exe" --incognito --new-window "http://localhost:5001/swagger/index.html" --user-data-dir="%TEMP%\CricketService-Chrome"
+if "%API_OK%"=="true" (
+    if "%SILENT_MODE%"=="false" echo 🔧 Opening Backend Swagger UI in Chrome...
+    start "" "chrome.exe" --incognito --new-window "http://localhost:5001/swagger/index.html" --user-data-dir="%TEMP%\CricketService-Chrome"
+)
 
-REM Wait a moment and then open frontend UI in new tab
-timeout /t 2 /nobreak >nul
-if "%SILENT_MODE%"=="false" echo 🌐 Opening frontend in new tab...
-start "" "chrome.exe" --incognito --new-window "http://localhost:44440%UI_PATH%" --user-data-dir="%TEMP%\CricketService-Chrome"
+if "%UI_OK%"=="true" (
+    if "%SILENT_MODE%"=="false" echo 🌐 Opening frontend in new tab...
+    start "" "chrome.exe" --incognito --new-window "http://localhost:44440%UI_PATH%" --user-data-dir="%TEMP%\CricketService-Chrome"
+)
 
 if "%SILENT_MODE%"=="false" (
     echo.

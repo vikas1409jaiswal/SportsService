@@ -31,13 +31,21 @@ if "%SILENT_MODE%"=="false" (
     start "" /min cmd /c "cd CricketService.Api && dotnet run >nul 2>&1"
 )
 
-REM Wait for backend to start
-if "%SILENT_MODE%"=="false" echo ⏳ Waiting for backend to initialize...
-timeout /t 5 /nobreak >nul
+REM Wait until the API really answers before opening anything (first run compiles, so allow 3 minutes)
+if "%SILENT_MODE%"=="false" echo ⏳ Waiting for the API to be healthy...
+call "%~dp0scripts\wait-for-url.bat" http://localhost:5001/swagger/v1/swagger.json 180
+if errorlevel 1 (
+    set API_OK=false
+    if "%SILENT_MODE%"=="false" echo ❌ the API did not become healthy in time - not opening it. Check its window / logs.
+) else (
+    set API_OK=true
+)
 
-REM Open Swagger UI
-if "%SILENT_MODE%"=="false" echo 🔧 Opening Backend Swagger UI in Chrome...
-start chrome http://localhost:5001/swagger/index.html
+REM Open Swagger UI only when the API is healthy
+if "%API_OK%"=="true" (
+    if "%SILENT_MODE%"=="false" echo 🔧 Opening Backend Swagger UI in Chrome...
+    start chrome http://localhost:5001/swagger/index.html
+)
 
 if "%SILENT_MODE%"=="false" (
     echo.

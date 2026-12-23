@@ -36,7 +36,7 @@ namespace CricketService.Desktop.Tests
         [Fact]
         public void Everything_starts_out_stopped()
         {
-            manager.ServiceStates.Keys.Should().BeEquivalentTo(new[] { "all", "frontend", "api" });
+            manager.ServiceStates.Keys.Should().BeEquivalentTo(new[] { "all", "frontend", "api", "airflow" });
             manager.ServiceStates.Values.Should().OnlyContain(running => !running);
         }
 
@@ -82,6 +82,53 @@ namespace CricketService.Desktop.Tests
             manager.ServiceStates["api"].Should().BeTrue();
             manager.ServiceStates["frontend"].Should().BeFalse();
             manager.ServiceStates["all"].Should().BeFalse();
+        }
+
+        [Fact]
+        public void Detection_marks_services_whose_port_is_already_listening_as_running()
+        {
+            manager.DetectRunningServices(port => port == 8080);
+
+            manager.ServiceStates["airflow"].Should().BeTrue();
+            manager.ServiceStates["api"].Should().BeFalse();
+            manager.ServiceStates["frontend"].Should().BeFalse();
+            manager.ServiceStates["all"].Should().BeFalse();
+        }
+
+        [Fact]
+        public void Detection_leaves_everything_stopped_when_no_ports_are_listening()
+        {
+            manager.DetectRunningServices(_ => false);
+
+            manager.ServiceStates.Values.Should().OnlyContain(running => !running);
+        }
+
+        [Fact]
+        public void Detection_never_marks_a_running_service_as_stopped()
+        {
+            File.WriteAllText(Path.Combine(solutionDir, "start-api.bat"), "@echo off\r\n");
+            manager.StartService("api", showTerminals: false);
+
+            manager.DetectRunningServices(_ => false);
+
+            manager.ServiceStates["api"].Should().BeTrue();
+        }
+
+        [Fact]
+        public void IsPortListening_sees_a_real_listener_and_not_a_closed_port()
+        {
+            var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+            listener.Start();
+            var port = ((System.Net.IPEndPoint)listener.LocalEndpoint).Port;
+            try
+            {
+                ServiceManager.IsPortListening(port).Should().BeTrue();
+            }
+            finally
+            {
+                listener.Stop();
+            }
+            ServiceManager.IsPortListening(port).Should().BeFalse();
         }
 
         private static string WaitForFile(string path)
