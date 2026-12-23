@@ -4,11 +4,17 @@ namespace CricketService.Desktop.Utils
     {
         public static string GetSolutionDirectory()
         {
-            // Start from the application directory and look for the solution file
             string currentDir = Path.GetDirectoryName(Application.ExecutablePath) ?? Environment.CurrentDirectory;
+            return FindSolutionDirectory(currentDir);
+        }
 
-            // Go up directories until we find the solution file
-            DirectoryInfo? dir = new DirectoryInfo(currentDir);
+        /// <summary>
+        /// Walks up from <paramref name="startDirectory"/> looking for CricketService.sln.
+        /// Returns <paramref name="startDirectory"/> itself when no solution file is found.
+        /// </summary>
+        public static string FindSolutionDirectory(string startDirectory)
+        {
+            DirectoryInfo? dir = new DirectoryInfo(startDirectory);
             while (dir != null)
             {
                 if (File.Exists(Path.Combine(dir.FullName, "CricketService.sln")))
@@ -18,8 +24,7 @@ namespace CricketService.Desktop.Utils
                 dir = dir.Parent;
             }
 
-            // If solution file not found, return current directory
-            return currentDir;
+            return startDirectory;
         }
     }
 }

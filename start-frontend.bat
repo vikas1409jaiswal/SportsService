@@ -2,19 +2,31 @@
 REM CricketService - Start UI Script (Windows)
 REM This script starts the frontend
 
-REM Check for silent mode parameter
-if "%1"=="--silent" (
-    set SILENT_MODE=true
-) else (
-    set SILENT_MODE=false
+REM Parse parameters: --silent and --v1|--v2 (V2 is the default)
+set SILENT_MODE=false
+set UI_VERSION=v2
+for %%A in (%*) do (
+    if /i "%%A"=="--silent" set SILENT_MODE=true
+    if /i "%%A"=="--v1" set UI_VERSION=v1
+    if /i "%%A"=="--v2" set UI_VERSION=v2
+)
+
+REM Pick the frontend project, start command and landing page for the selected UI version
+set UI_DIR=CricketService.UI.V2
+set UI_CMD=npm run dev
+set UI_PATH=
+if /i "%UI_VERSION%"=="v1" (
+    set UI_DIR=CricketService.UI
+    set UI_CMD=npm run start-both
+    set UI_PATH=/records
 )
 
 REM Start frontend in new window
 if "%SILENT_MODE%"=="false" (
-    echo 🎨 Starting Frontend...
-    start "CricketService Frontend" cmd /k "cd CricketService.UI && npm run start-both"
+    echo 🎨 Starting Frontend, UI %UI_VERSION%...
+    start "CricketService Frontend" cmd /k "cd %UI_DIR% && %UI_CMD%"
 ) else (
-    start "" /min cmd /c "cd CricketService.UI && npm run start-both >nul 2>&1"
+    start "" /min cmd /c "cd %UI_DIR% && %UI_CMD% >nul 2>&1"
 )
 
 REM Wait for frontend to start and then open in Chrome
@@ -24,7 +36,7 @@ timeout /t 10 /nobreak >nul
 REM Wait a moment and then open frontend UI in new tab
 timeout /t 2 /nobreak >nul
 if "%SILENT_MODE%"=="false" echo 🌐 Opening frontend in new tab...
-start "" "chrome.exe" --incognito --new-window "http://localhost:44440/records" --user-data-dir="%TEMP%\CricketService-Chrome"
+start "" "chrome.exe" --incognito --new-window "http://localhost:44440%UI_PATH%" --user-data-dir="%TEMP%\CricketService-Chrome"
 
 if "%SILENT_MODE%"=="false" (
     echo.

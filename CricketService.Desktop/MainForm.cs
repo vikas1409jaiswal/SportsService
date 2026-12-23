@@ -8,58 +8,67 @@ namespace CricketService.Desktop
     public partial class MainForm : Form
     {
         private readonly ServiceManager serviceManager;
-        private readonly ButtonManager buttonManager;
         private readonly StatusManager statusManager;
         private readonly DevelopmentModeManager developmentModeManager;
+        private readonly Dictionary<string, ServiceCard> cards = new();
         private System.Windows.Forms.Timer statusTimer = new();
 
         public MainForm()
         {
             InitializeComponent();
 
-            // Initialize managers
             var solutionDirectory = DirectoryHelper.GetSolutionDirectory();
             serviceManager = new ServiceManager(solutionDirectory);
-            buttonManager = new ButtonManager(btnStartAll, btnStartFrontend, btnStartApi,
-                                            btnStopAll, btnStopFrontend, btnStopApi);
             statusManager = new StatusManager(lblStatus, progressBar);
             developmentModeManager = new DevelopmentModeManager(chkDevMode);
 
             SetupForm();
+            BuildServiceCards();
             InitializeServiceTracking();
         }
 
         private void SetupForm()
         {
-            // Set form properties
-            this.Text = "CricketService Launcher";
-            this.Size = new Size(1000, 600);
-            this.StartPosition = FormStartPosition.CenterScreen;
-            this.MinimumSize = new Size(550, 350);
-            this.MaximizeBox = true;
-            this.FormBorderStyle = FormBorderStyle.Sizable;
+            Text = "CricketService Launcher";
+            Size = new Size(820, 540);
+            StartPosition = FormStartPosition.CenterScreen;
+            MinimumSize = new Size(680, 460);
+            MaximizeBox = true;
+            FormBorderStyle = FormBorderStyle.Sizable;
+            BackColor = Color.FromArgb(240, 244, 248);
 
-            // Set background gradient
-            this.BackColor = Color.FromArgb(240, 248, 255);
-
-            // Set icon
             try
             {
-                this.Icon = SystemIcons.Application;
+                Icon = SystemIcons.Application;
             }
             catch { /* Ignore icon errors */ }
         }
 
+        private void BuildServiceCards()
+        {
+            // Dock = Top stacks the most recently added control highest, so add bottom-to-top.
+            foreach (var definition in ServiceConfiguration.Services.Reverse())
+            {
+                var card = new ServiceCard(definition, toolTip);
+                var key = definition.Key;
+                card.StartRequested += (_, _) => StartService(key);
+                card.StopRequested += (_, _) => StopService(key);
+                card.OpenRequested += (_, _) => OpenInBrowser(definition);
+                cards[key] = card;
+
+                panelCards.Controls.Add(card);
+                panelCards.Controls.Add(new Panel { Dock = DockStyle.Top, Height = 12, BackColor = Color.Transparent });
+            }
+            // The first spacer ends up above the first card; drop it so the cards sit flush with the padding.
+            panelCards.Controls.RemoveAt(panelCards.Controls.Count - 1);
+        }
+
         private void InitializeServiceTracking()
         {
-            // Setup status update timer
-            statusTimer = new System.Windows.Forms.Timer();
-            statusTimer.Interval = 2000; // Check every 2 seconds
+            statusTimer = new System.Windows.Forms.Timer { Interval = 2000 };
             statusTimer.Tick += StatusTimer_Tick;
             statusTimer.Start();
 
-            // Initialize UI
-            buttonManager.InitializeStopButtons();
             UpdateServiceUI();
         }
 
@@ -71,114 +80,112 @@ namespace CricketService.Desktop
 
         private void UpdateServiceUI()
         {
-            buttonManager.UpdateButtonStates(serviceManager.ServiceStates);
+            foreach (var (key, card) in cards)
+            {
+                card.SetRunning(serviceManager.ServiceStates[key]);
+            }
         }
 
-        private void btnStartAll_Click(object sender, EventArgs e)
+        private string GetSelectedUiVersion()
         {
-            StartService("all", "Starting all services...", "All services started successfully!");
+            // The dropdown items are "V1" and "V2"; fall back to V2 (the default) if nothing is selected
+            return LaunchArguments.NormalizeUiVersion(cmbUiVersion.SelectedItem?.ToString());
         }
 
-        private void btnStartFrontend_Click(object sender, EventArgs e)
+        private void StartService(string serviceName)
         {
-            StartService("frontend", "Starting frontend only...", "Frontend started successfully!");
-        }
+            var title = cards[serviceName].Definition.Title;
 
-        private void btnStartApi_Click(object sender, EventArgs e)
-        {
-            StartService("api", "Starting API only...", "API started successfully!");
-        }
+            var conflict = ServiceConfiguration.FindConflict(serviceName, serviceManager.ServiceStates);
+            if (conflict != null)
+            {
+                var other = cards[conflict].Definition.Title;
+                MessageBox.Show(
+                    $"\"{other}\" is already running and would clash with \"{title}\" (same ports).\n\nStop \"{other}\" first.",
+                    "Already running", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
 
-        private void StartService(string serviceName, string startingMessage, string successMessage)
-        {
             try
             {
-                statusManager.UpdateStatus(startingMessage);
-                buttonManager.DisableAllStartButtons();
+                statusManager.UpdateStatus($"Starting {title.ToLowerInvariant()}...", true);
+                cards[serviceName].SetBusy(true);
 
-                serviceManager.StartService(serviceName, developmentModeManager.IsDevelopmentMode());
+                serviceManager.StartService(serviceName, developmentModeManager.IsDevelopmentMode(), GetSelectedUiVersion());
 
-                statusManager.UpdateStatus(successMessage);
+                statusManager.UpdateStatus($"{title} started. It can take a few seconds to be ready - use Open once it is.", false);
                 UpdateServiceUI();
-
-                // Re-enable buttons after a delay
-                ScheduleButtonReEnable();
+                ScheduleBusyReset(serviceName);
             }
             catch (Exception ex)
             {
-                HandleServiceStartError(ex, serviceName);
+                MessageBox.Show($"Error starting {title}: {ex.Message}", "Error",
+                              MessageBoxButtons.OK, MessageBoxIcon.Error);
+                cards[serviceName].SetBusy(false);
+                statusManager.UpdateStatus("Ready", false);
             }
         }
 
-        private void ScheduleButtonReEnable()
+        private void ScheduleBusyReset(string serviceName)
         {
-            Task.Delay(2000).ContinueWith(t =>
+            Task.Delay(2000).ContinueWith(_ =>
             {
-                if (this.InvokeRequired)
+                if (IsDisposed) return;
+                try
                 {
-                    this.Invoke(buttonManager.EnableAllStartButtons);
+                    Invoke(() => cards[serviceName].SetBusy(false));
                 }
-                else
-                {
-                    buttonManager.EnableAllStartButtons();
-                }
+                catch (ObjectDisposedException) { /* form closed meanwhile */ }
+                catch (InvalidOperationException) { /* handle not created / destroyed */ }
             });
         }
 
-        private void HandleServiceStartError(Exception ex, string serviceName)
+        private void StopService(string serviceName)
         {
-            MessageBox.Show($"Error starting {serviceName}: {ex.Message}", "Error",
-                          MessageBoxButtons.OK, MessageBoxIcon.Error);
-            buttonManager.EnableAllStartButtons();
-            statusManager.UpdateStatus("Ready", false);
+            var title = cards[serviceName].Definition.Title;
+            try
+            {
+                statusManager.UpdateStatus($"Stopping {title.ToLowerInvariant()}...", true);
+                serviceManager.StopService(serviceName);
+                UpdateServiceUI();
+                statusManager.UpdateStatus($"{title} stopped.", false);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Error stopping {title}: {ex.Message}", "Error",
+                              MessageBoxButtons.OK, MessageBoxIcon.Error);
+                statusManager.UpdateStatus("Ready", false);
+            }
         }
 
-        private void btnExit_Click(object sender, EventArgs e)
+        private void OpenInBrowser(ServiceDefinition definition)
         {
-            this.Close();
+            try
+            {
+                Process.Start(new ProcessStartInfo(definition.OpenUrl) { UseShellExecute = true });
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Could not open {definition.OpenUrl}: {ex.Message}", "Error",
+                              MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
         }
 
-        private void chkDevMode_CheckedChanged(object sender, EventArgs e)
+        private void btnExit_Click(object? sender, EventArgs e)
+        {
+            Close();
+        }
+
+        private void chkDevMode_CheckedChanged(object? sender, EventArgs e)
         {
             developmentModeManager.OnCheckedChanged();
             var mode = developmentModeManager.GetCurrentModeDescription();
             statusManager.UpdateStatus($"Mode: {mode}", false);
         }
 
-        private void btnStopAll_Click(object sender, EventArgs e)
+        private void MainForm_FormClosing(object? sender, FormClosingEventArgs e)
         {
-            ExecuteStopAction("all", "Stopping all services...", "All services stopped successfully!");
-        }
-
-        private void btnStopFrontend_Click(object sender, EventArgs e)
-        {
-            ExecuteStopAction("frontend", "Stopping frontend...", "Frontend stopped successfully!");
-        }
-
-        private void btnStopApi_Click(object sender, EventArgs e)
-        {
-            ExecuteStopAction("api", "Stopping API...", "API stopped successfully!");
-        }
-
-        private void ExecuteStopAction(string serviceName, string stoppingMessage, string successMessage)
-        {
-            try
-            {
-                statusManager.UpdateStatus(stoppingMessage, true);
-                serviceManager.StopService(serviceName);
-                UpdateServiceUI();
-                statusManager.UpdateStatus(successMessage, false);
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show($"Error stopping {serviceName}: {ex.Message}", "Error",
-                              MessageBoxButtons.OK, MessageBoxIcon.Error);
-                statusManager.UpdateStatus("Ready", false);
-            }
-        }
-
-        private void MainForm_FormClosing(object sender, FormClosingEventArgs e)
-        {
+            statusTimer.Stop();
             serviceManager.CleanupProcesses();
         }
     }

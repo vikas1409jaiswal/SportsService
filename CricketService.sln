@@ -37,6 +37,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CricketService.Data.Quality
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CricketService.Desktop", "CricketService.Desktop\CricketService.Desktop.csproj", "{D5E9F8A2-1234-5678-9ABC-DEF012345678}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CricketService.Desktop.Tests", "CricketService.Desktop.Tests\CricketService.Desktop.Tests.csproj", "{0C326E98-99FB-490C-938F-537E0EA03A6E}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -83,6 +85,10 @@ Global
 		{D5E9F8A2-1234-5678-9ABC-DEF012345678}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{D5E9F8A2-1234-5678-9ABC-DEF012345678}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{D5E9F8A2-1234-5678-9ABC-DEF012345678}.Release|Any CPU.Build.0 = Release|Any CPU
+		{0C326E98-99FB-490C-938F-537E0EA03A6E}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{0C326E98-99FB-490C-938F-537E0EA03A6E}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{0C326E98-99FB-490C-938F-537E0EA03A6E}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{0C326E98-99FB-490C-938F-537E0EA03A6E}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
