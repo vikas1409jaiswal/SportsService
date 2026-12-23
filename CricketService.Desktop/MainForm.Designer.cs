@@ -69,7 +69,7 @@ namespace CricketService.Desktop
             lblDescription.ForeColor = Color.FromArgb(232, 240, 254);
             lblDescription.Location = new Point(26, 52);
             lblDescription.Name = "lblDescription";
-            lblDescription.Text = "Start or stop the databases, API and frontend. The API needs Docker Desktop to be running.";
+            lblDescription.Text = "Start or stop the API, frontend and Airflow. The API and Airflow need Docker Desktop running.";
 
             // panelSettings
             panelSettings.BackColor = Color.FromArgb(232, 240, 254);

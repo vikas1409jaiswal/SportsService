@@ -30,9 +30,10 @@ namespace CricketService.Desktop
         private void SetupForm()
         {
             Text = "CricketService Launcher";
-            Size = new Size(820, 540);
+            Size = new Size(820, 660);
             StartPosition = FormStartPosition.CenterScreen;
             MinimumSize = new Size(680, 460);
+            // the card list scrolls on small screens
             MaximizeBox = true;
             FormBorderStyle = FormBorderStyle.Sizable;
             BackColor = Color.FromArgb(240, 244, 248);
@@ -65,6 +66,8 @@ namespace CricketService.Desktop
 
         private void InitializeServiceTracking()
         {
+            serviceManager.DetectRunningServices();
+
             statusTimer = new System.Windows.Forms.Timer { Interval = 2000 };
             statusTimer.Tick += StatusTimer_Tick;
             statusTimer.Start();

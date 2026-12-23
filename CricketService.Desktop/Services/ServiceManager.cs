@@ -14,18 +14,10 @@ namespace CricketService.Desktop.Services
         {
             this.solutionDirectory = solutionDirectory;
             this.processManager = new ProcessManager();
-            this.serviceProcesses = new Dictionary<string, List<Process>>
-            {
-                { "all", new List<Process>() },
-                { "frontend", new List<Process>() },
-                { "api", new List<Process>() }
-            };
-            this.serviceStates = new Dictionary<string, bool>
-            {
-                { "all", false },
-                { "frontend", false },
-                { "api", false }
-            };
+            this.serviceProcesses = ServiceConfiguration.Services
+                .ToDictionary(s => s.Key, _ => new List<Process>());
+            this.serviceStates = ServiceConfiguration.Services
+                .ToDictionary(s => s.Key, _ => false);
         }
 
         public Dictionary<string, bool> ServiceStates => serviceStates;
@@ -57,6 +49,36 @@ namespace CricketService.Desktop.Services
             }
 
             serviceStates[serviceName] = true;
+        }
+
+        /// <summary>
+        /// Marks services as running when something is already listening on their port, e.g. Airflow still up
+        /// from a previous launcher session, so their Stop / Open buttons work straight away.
+        /// </summary>
+        public void DetectRunningServices(Func<int, bool>? isPortListening = null)
+        {
+            isPortListening ??= IsPortListening;
+            foreach (var service in ServiceConfiguration.Services.Where(s => s.Port.HasValue))
+            {
+                if (isPortListening(service.Port!.Value))
+                {
+                    serviceStates[service.Key] = true;
+                }
+            }
+        }
+
+        public static bool IsPortListening(int port)
+        {
+            try
+            {
+                return System.Net.NetworkInformation.IPGlobalProperties.GetIPGlobalProperties()
+                    .GetActiveTcpListeners()
+                    .Any(endpoint => endpoint.Port == port);
+            }
+            catch
+            {
+                return false;
+            }
         }
 
         public void StopService(string serviceName)
@@ -146,6 +168,11 @@ namespace CricketService.Desktop.Services
                 if (serviceConfig.KillDocker)
                 {
                     processManager.KillDockerContainers(solutionDirectory);
+                }
+
+                if (serviceConfig.DockerComposeDirectory != null)
+                {
+                    processManager.StopComposeProject(Path.Combine(solutionDirectory, serviceConfig.DockerComposeDirectory));
                 }
 
                 foreach (var stateToUpdate in serviceConfig.StatesToUpdate)

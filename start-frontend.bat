@@ -29,14 +29,20 @@ if "%SILENT_MODE%"=="false" (
     start "" /min cmd /c "cd %UI_DIR% && %UI_CMD% >nul 2>&1"
 )
 
-REM Wait for frontend to start and then open in Chrome
-if "%SILENT_MODE%"=="false" echo ⏳ Waiting for frontend to initialize...
-timeout /t 10 /nobreak >nul
+REM Wait until the dev server really answers (it has to compile first) before opening Chrome
+if "%SILENT_MODE%"=="false" echo ⏳ Waiting for the frontend to be healthy...
+call "%~dp0scripts\wait-for-url.bat" http://localhost:44440 180
+if errorlevel 1 (
+    set UI_OK=false
+    if "%SILENT_MODE%"=="false" echo ❌ the frontend did not become healthy in time - not opening it. Check its window / logs.
+) else (
+    set UI_OK=true
+)
 
-REM Wait a moment and then open frontend UI in new tab
-timeout /t 2 /nobreak >nul
-if "%SILENT_MODE%"=="false" echo 🌐 Opening frontend in new tab...
-start "" "chrome.exe" --incognito --new-window "http://localhost:44440%UI_PATH%" --user-data-dir="%TEMP%\CricketService-Chrome"
+if "%UI_OK%"=="true" (
+    if "%SILENT_MODE%"=="false" echo 🌐 Opening frontend in new tab...
+    start "" "chrome.exe" --incognito --new-window "http://localhost:44440%UI_PATH%" --user-data-dir="%TEMP%\CricketService-Chrome"
+)
 
 if "%SILENT_MODE%"=="false" (
     echo.

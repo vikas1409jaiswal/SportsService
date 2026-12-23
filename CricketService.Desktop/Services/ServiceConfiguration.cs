@@ -6,11 +6,14 @@ namespace CricketService.Desktop.Services
     {
         public const string ApiUrl = "http://localhost:5001/swagger";
         public const string FrontendUrl = "http://localhost:44440";
+        public const string AirflowUrl = "http://localhost:8080";
+        public const string AirflowFolder = "CricketService.Airflow";
 
         // Service color constants
         public static readonly Color AllServiceColor = Color.FromArgb(76, 175, 80);
         public static readonly Color FrontendServiceColor = Color.FromArgb(33, 150, 243);
         public static readonly Color ApiServiceColor = Color.FromArgb(255, 152, 0);
+        public static readonly Color AirflowServiceColor = Color.FromArgb(0, 150, 136);
         public static readonly Color RunningServiceColor = Color.FromArgb(46, 125, 50);
         public static readonly Color StopButtonActiveColor = Color.FromArgb(244, 67, 54);
         public static readonly Color DisabledButtonColor = Color.FromArgb(189, 189, 189);
@@ -21,9 +24,11 @@ namespace CricketService.Desktop.Services
             new ServiceDefinition("all", "All services",
                 "Databases, API and frontend together", "start-all.bat", AllServiceColor, FrontendUrl),
             new ServiceDefinition("frontend", "Frontend only",
-                "React app on port 44440 (version chosen above)", "start-frontend.bat", FrontendServiceColor, FrontendUrl),
+                "React app on port 44440 (version chosen above)", "start-frontend.bat", FrontendServiceColor, FrontendUrl, 44440),
             new ServiceDefinition("api", "API only",
-                "Databases and .NET API on port 5001 (needs Docker)", "start-api.bat", ApiServiceColor, ApiUrl),
+                "Databases and .NET API on port 5001 (needs Docker)", "start-api.bat", ApiServiceColor, ApiUrl, 5001),
+            new ServiceDefinition("airflow", "Airflow",
+                "Run your DAGs locally, port 8080 (needs Docker, admin / admin)", "start-airflow.bat", AirflowServiceColor, AirflowUrl, 8080),
         };
 
         public static readonly Dictionary<string, string> ServiceBatchFiles =
@@ -51,7 +56,13 @@ namespace CricketService.Desktop.Services
                 return new[] { "frontend", "api" }.FirstOrDefault(IsRunning);
             }
 
-            return IsRunning("all") ? "all" : null;
+            // Airflow runs in its own compose project on its own port, so it never clashes with the others.
+            if (serviceName is "frontend" or "api")
+            {
+                return IsRunning("all") ? "all" : null;
+            }
+
+            return null;
         }
 
         public static ServiceStopConfig GetStopConfig(string serviceName)
@@ -76,6 +87,12 @@ namespace CricketService.Desktop.Services
                     KillDocker = true,
                     StatesToUpdate = new[] { "api" }
                 },
+                "airflow" => new ServiceStopConfig
+                {
+                    // Airflow is a separate compose project: stop only that one, never the repo-root databases.
+                    DockerComposeDirectory = AirflowFolder,
+                    StatesToUpdate = new[] { "airflow" }
+                },
                 _ => throw new ArgumentException($"Unknown service: {serviceName}")
             };
         }
@@ -87,12 +104,16 @@ namespace CricketService.Desktop.Services
         string Description,
         string BatchFile,
         Color AccentColor,
-        string OpenUrl);
+        string OpenUrl,
+        int? Port = null);
 
     public class ServiceStopConfig
     {
         public string[] ProcessesToKill { get; set; } = Array.Empty<string>();
         public bool KillDocker { get; set; }
+
+        /// <summary>Folder (relative to the solution) whose docker-compose project is brought down on stop.</summary>
+        public string? DockerComposeDirectory { get; set; }
         public string[] StatesToUpdate { get; set; } = Array.Empty<string>();
     }
 }

@@ -1,0 +1,62 @@
+# Local Airflow for CricketService DAGs (webserver + scheduler in one container, SQLite metadata).
+# Meant for development only. Start it with ..\start-airflow.bat or the "Airflow" card in the desktop launcher.
+name: cricket-airflow
+
+services:
+  # A new named volume is owned by root, but Airflow runs as uid 50000 and must be able to write the SQLite file.
+  fix-db-permissions:
+    image: busybox:1.36
+    user: root
+    command: chown -R 50000:0 /db
+    volumes:
+      - airflow-db:/db
+
+  airflow:
+    image: apache/airflow:2.10.5-python3.11
+    container_name: cricket-airflow
+    ports:
+      - "8080:8080"
+    env_file:
+      - ../.env
+    environment:
+      AIRFLOW__CORE__EXECUTOR: SequentialExecutor
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: sqlite:////opt/airflow/db/airflow.db
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "false"
+      # Pick up new / changed DAG files within seconds instead of minutes
+      AIRFLOW__SCHEDULER__DAG_DIR_LIST_INTERVAL: "10"
+      AIRFLOW__SCHEDULER__MIN_FILE_PROCESS_INTERVAL: "10"
+      # Where DAGs can reach the CricketService API running on your machine
+      CRICKET_API_URL: http://host.docker.internal:5001
+      # Where DAGs can reach the CricketService Postgres container (published on your machine's port 5440).
+      # The user / password / database name come from the repo-root .env (see env_file above).
+      CRICKET_DB_HOST: host.docker.internal
+      CRICKET_DB_PORT: "5440"
+    depends_on:
+      fix-db-permissions:
+        condition: service_completed_successfully
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./dags:/opt/airflow/dags
+      - ./plugins:/opt/airflow/plugins
+      - ./logs:/opt/airflow/logs
+      - ./tests:/opt/airflow/tests
+      - airflow-db:/opt/airflow/db
+    command:
+      - bash
+      - -c
+      - |
+        airflow db migrate
+        airflow users create --username admin --password admin --firstname Cricket --lastname Admin --role Admin --email admin@example.com || true
+        airflow scheduler &
+        exec airflow webserver --port 8080
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://localhost:8080/health"]
+      interval: 15s
+      timeout: 10s
+      retries: 20
+      start_period: 40s
+
+volumes:
+  airflow-db:
