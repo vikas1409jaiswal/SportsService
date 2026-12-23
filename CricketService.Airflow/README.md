@@ -57,3 +57,17 @@ docker-compose exec -e PYTHONPATH=/opt/airflow/dags airflow python -m unittest d
 - Metadata is in SQLite (a Docker volume) with the SequentialExecutor: tasks run one at a time. That is fine for development.
 - Only the Python packages in the Airflow image are available. To add more, build a small image `FROM apache/airflow:2.10.5-python3.11` with `pip install ...` and point the compose file at it.
 - This compose project is separate from the repo-root `docker-compose.yml`, so stopping one never stops the other.
+
+## seed_cricket_matches
+
+[dags/seed_cricket_matches.py](dags/seed_cricket_matches.py) seeds ODI and then T20I matches with the existing `CricketService.Seeder`
+project. Tasks: `seed_odi_matches` -> `seed_t20i_matches`.
+
+- The Airflow image has no .NET, so each task starts a throw-away `mcr.microsoft.com/dotnet/sdk:8.0` container through the
+  host's Docker (socket mounted in the compose file), copies the repo into it (your `bin`/`obj` are never touched) and runs the seeder.
+  The first run downloads the SDK image and restores packages, so it is slow.
+- The seeder is configured with environment variables (only the task's format on, writes to the DB only, no PDFs); the data
+  files are the ones in `CricketService.Data/StaticData/Data_BackUp`. The repo's host path comes from `CRICKET_REPO_HOST_PATH`
+  (defaults to `D:/MyYoutubeRepos/repo/CricketService`; set it before `docker-compose up` if your clone lives elsewhere).
+- While a task runs it logs the rows inserted so far every 10 seconds (`[row monitor]` lines: per table and total), next to the seeder's own "N ODI matches seeded" lines.
+- The database must be migrated first (CricketService.Migrator). Seeding twice duplicates matches: run `clean_cricket_database` before re-seeding.

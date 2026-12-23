@@ -32,6 +32,11 @@ services:
       # The user / password / database name come from the repo-root .env (see env_file above).
       CRICKET_DB_HOST: host.docker.internal
       CRICKET_DB_PORT: "5440"
+      # Repo folder on the host: the seed DAG bind mounts it into the dotnet container it starts (a host path, not a container path)
+      CRICKET_REPO_HOST_PATH: ${CRICKET_REPO_HOST_PATH:-D:/MyYoutubeRepos/repo/CricketService}
+    # The seed DAG starts a dotnet container through the host's Docker. gid 0 is the airflow user's group.
+    group_add:
+      - "0"
     depends_on:
       fix-db-permissions:
         condition: service_completed_successfully
@@ -43,6 +48,7 @@ services:
       - ./logs:/opt/airflow/logs
       - ./tests:/opt/airflow/tests
       - airflow-db:/opt/airflow/db
+      - /var/run/docker.sock:/var/run/docker.sock
     command:
       - bash
       - -c

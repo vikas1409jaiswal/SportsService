@@ -717,11 +717,18 @@ namespace CricketService.Data.Repositories.Extensions
         }
         #endregion
 
+        /// <summary>Static data file: under CRICKET_STATIC_DATA_ROOT when set (the Airflow seed container), else the default developer path.</summary>
+        private static string StaticDataFile(string relativePath, string defaultPath)
+        {
+            var root = Environment.GetEnvironmentVariable("CRICKET_STATIC_DATA_ROOT");
+            return string.IsNullOrWhiteSpace(root) ? defaultPath : Path.Combine(root, relativePath);
+        }
+
         public static CountriesData GetCountriesDataFromFile(string teamName)
         {
             List<CountriesData> countriesData = new();
 
-            StreamReader r = new StreamReader(@"D:\MyYoutubeRepos\repo\CricketService\CricketService.Data\StaticData\CountriesData.json");
+            StreamReader r = new StreamReader(StaticDataFile("CountriesData.json", @"D:\MyYoutubeRepos\repo\CricketService\CricketService.Data\StaticData\CountriesData.json"));
             countriesData = JsonConvert.DeserializeObject<List<CountriesData>>(r.ReadToEnd())!;
 
             return countriesData.FirstOrDefault(x => x.Name!.Common == teamName, new CountriesData(new Name(teamName), new Flags("url_not_found", "url_not_found")));
@@ -731,7 +738,7 @@ namespace CricketService.Data.Repositories.Extensions
         {
             List<PlayersFileData> playersData = new();
 
-            StreamReader r = new StreamReader(@"D:\MyYoutubeRepos\repo\CricketService\CricketService.Data\StaticData\Player_Data_BackUp\CricketPlayers.json");
+            StreamReader r = new StreamReader(StaticDataFile("Player_Data_BackUp/CricketPlayers.json", @"D:\MyYoutubeRepos\repo\CricketService\CricketService.Data\StaticData\Player_Data_BackUp\CricketPlayers.json"));
             playersData = JsonConvert.DeserializeObject<List<PlayersFileData>>(r.ReadToEnd())!;
 
             return playersData.FirstOrDefault(x => x.Href == href)!;
