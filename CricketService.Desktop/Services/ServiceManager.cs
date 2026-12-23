@@ -30,7 +30,7 @@ namespace CricketService.Desktop.Services
 
         public Dictionary<string, bool> ServiceStates => serviceStates;
 
-        public void StartService(string serviceName, bool isDevelopmentMode)
+        public void StartService(string serviceName, bool showTerminals, string? uiVersion = null)
         {
             var batchFileName = ServiceConfiguration.ServiceBatchFiles[serviceName];
             var batchFile = Path.Combine(solutionDirectory, batchFileName);
@@ -43,11 +43,11 @@ namespace CricketService.Desktop.Services
             var processInfo = new ProcessStartInfo
             {
                 FileName = batchFile,
-                Arguments = isDevelopmentMode ? "" : "--silent",
+                Arguments = LaunchArguments.Build(uiVersion, showTerminals),
                 WorkingDirectory = solutionDirectory,
                 UseShellExecute = true,
-                CreateNoWindow = !isDevelopmentMode,
-                WindowStyle = isDevelopmentMode ? ProcessWindowStyle.Normal : ProcessWindowStyle.Hidden
+                CreateNoWindow = !showTerminals,
+                WindowStyle = showTerminals ? ProcessWindowStyle.Normal : ProcessWindowStyle.Hidden
             };
 
             var process = Process.Start(processInfo);
@@ -136,7 +136,7 @@ namespace CricketService.Desktop.Services
             try
             {
                 var allProcesses = Process.GetProcesses();
-                var serviceConfig = GetServiceStopConfig(serviceName);
+                var serviceConfig = ServiceConfiguration.GetStopConfig(serviceName);
 
                 foreach (var processPattern in serviceConfig.ProcessesToKill)
                 {
@@ -154,32 +154,6 @@ namespace CricketService.Desktop.Services
                 }
             }
             catch { /* Ignore errors */ }
-        }
-
-        private ServiceStopConfig GetServiceStopConfig(string serviceName)
-        {
-            return serviceName switch
-            {
-                "all" => new ServiceStopConfig
-                {
-                    ProcessesToKill = new[] { "CricketService", "node", "dotnet", "chrome" },
-                    KillDocker = true,
-                    StatesToUpdate = new[] { "all", "frontend", "api" }
-                },
-                "frontend" => new ServiceStopConfig
-                {
-                    ProcessesToKill = new[] { "node", "chrome" },
-                    KillDocker = false,
-                    StatesToUpdate = new[] { "frontend" }
-                },
-                "api" => new ServiceStopConfig
-                {
-                    ProcessesToKill = new[] { "dotnet" },
-                    KillDocker = true,
-                    StatesToUpdate = new[] { "api" }
-                },
-                _ => throw new ArgumentException($"Unknown service: {serviceName}")
-            };
         }
     }
 }

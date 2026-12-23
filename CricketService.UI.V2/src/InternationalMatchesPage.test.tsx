@@ -423,26 +423,26 @@ describe("InternationalMatchesPage for T20I", () => {
   it("does not use cached ODI matches and requests T20I", async () => {
     const queryClient = createAppQueryClient();
     queryClient.setQueryData(getMatchesQueryOptions(ODI_FORMAT).queryKey, [
-      { matchUuid: "odi-1", matchDate: "D", matchTitle: "Cached ODI Match", venue: "V", result: "R", rawMatch: {} },
+      { matchUuid: "odi-1", matchDate: "D", matchTitle: "Cached ODI A vs Cached ODI B", venue: "V", result: "R", rawMatch: {} },
     ]);
     const fetchMock = stubFetchOk(makeApiT20iMatches(2));
     renderWithQueryClient(<InternationalMatchesPage format={T20I_FORMAT} />, queryClient);
     await screen.findByRole("table");
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(screen.queryByText("Cached ODI Match")).not.toBeInTheDocument();
+    expect(screen.queryByRole("cell", { name: "Cached ODI A vs Cached ODI B" })).not.toBeInTheDocument();
   });
 
   it("does not request T20I when the ODI list is fresh in the cache, and vice versa", async () => {
     const queryClient = createAppQueryClient();
     queryClient.setQueryData(getMatchesQueryOptions(ODI_FORMAT).queryKey, [
-      { matchUuid: "odi-1", matchDate: "D", matchTitle: "Cached ODI Match", venue: "V", result: "R", rawMatch: {} },
+      { matchUuid: "odi-1", matchDate: "D", matchTitle: "Cached ODI A vs Cached ODI B", venue: "V", result: "R", rawMatch: {} },
     ]);
     queryClient.setQueryData(getMatchesQueryOptions(T20I_FORMAT).queryKey, [
       { matchUuid: "t-1", matchDate: "D", matchTitle: "Cached T20I Match", venue: "V", result: "R", rawMatch: {} },
     ]);
     const fetchMock = stubFetchOk([]);
     renderWithQueryClient(<InternationalMatchesPage format={ODI_FORMAT} />, queryClient);
-    expect(await screen.findByText("Cached ODI Match")).toBeInTheDocument();
+    expect(await screen.findByRole("cell", { name: "Cached ODI A vs Cached ODI B" })).toBeInTheDocument();
     expect(screen.queryByText("Cached T20I Match")).not.toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
   });
